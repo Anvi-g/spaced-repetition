@@ -1,12 +1,410 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link href="./css/tailwind.css" rel="stylesheet">
+    <title>Dashboard - Study Matrix Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    keyframes: {
+                        'float-slow': {
+                            '0%, 100%': { transform: 'translateY(0px) scale(1)' },
+                            '50%': { transform: 'translateY(-20px) scale(1.05)' }
+                        },
+                        'fadeIn': {
+                            'from': { opacity: '0', transform: 'translateY(10px)' },
+                            'to': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    },
+                    animation: {
+                        'float': 'float-slow 8s ease-in-out infinite',
+                        'float-delayed': 'float-slow 12s ease-in-out infinite 2s',
+                        'fade-in': 'fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.7);
+        }
+    </style>
 </head>
-<body>
+<body class="min-h-full bg-[#0b0f19] text-slate-100 flex flex-col relative overflow-x-hidden">
+    <!-- Ambient Backdrop Glows -->
+    <div class="absolute top-[-20%] left-[-10%] w-[60%] h-[60%] rounded-full bg-indigo-900/20 blur-[130px] animate-float pointer-events-none"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/15 blur-[120px] animate-float-delayed pointer-events-none"></div>
+
+    <!-- Header Navbar -->
+    <header class="bg-[#111827]/70 backdrop-blur-md border-b border-slate-800/60 border-t border-white/5 sticky top-0 z-40 px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-xl font-extrabold text-white shadow-md shadow-indigo-500/20">
+                Ω
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-tight text-white">Study Matrix</h1>
+                <p class="text-xs text-indigo-400 font-medium">Spaced Repetition Priority Planner</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="text-right hidden sm:block">
+                <p class="text-xs text-slate-400">Logged in as</p>
+                <p id="user-display-email" class="text-sm font-semibold text-slate-200">student@example.com</p>
+            </div>
+            <button id="logout-btn" class="flex items-center gap-2 bg-slate-800/70 hover:bg-rose-950/40 text-slate-300 hover:text-rose-400 border border-slate-700/50 hover:border-rose-900/40 rounded-xl px-4 py-2 text-sm font-medium transition duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                </svg>
+                Log Out
+            </button>
+        </div>
+    </header>
+
+    <!-- Dashboard Layout Grid -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-4 gap-8 z-10">
+        
+        <!-- Left Column: Navigation & Stats Sidebar (1 Col) -->
+        <aside class="space-y-6 lg:col-span-1">
+            <!-- Stats Card -->
+            <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-white/5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:border-indigo-500/25 hover:shadow-[0_8px_32px_0_rgba(99,102,241,0.15)] transition duration-300 rounded-2xl p-6">
+                <h3 class="text-sm font-semibold tracking-wider text-slate-400 uppercase mb-4">Study Statistics</h3>
+                <div class="space-y-4">
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="text-slate-400">Syllabus Coverage</span>
+                            <span id="coverage-percentage" class="text-indigo-400 font-semibold">0%</span>
+                        </div>
+                        <div class="w-full bg-slate-950 rounded-full h-2 overflow-hidden border border-slate-800">
+                            <div id="coverage-bar" class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 pt-2">
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">
+                            <span class="block text-2xl font-bold text-white" id="total-topics-stat">0</span>
+                            <span class="text-[10px] text-slate-400 uppercase font-medium">Topics</span>
+                        </div>
+                        <div class="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">
+                            <span class="block text-2xl font-bold text-emerald-400" id="mastered-count-stat">0</span>
+                            <span class="text-[10px] text-slate-400 uppercase font-medium">Reviewed</span>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-slate-900/40 border border-slate-800/50 rounded-xl p-3 flex justify-between items-center text-xs">
+                        <span class="text-slate-400">Total Weightage:</span>
+                        <span class="text-white font-bold" id="total-weightage-stat">0 marks</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exam Countdown Card -->
+            <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-white/5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:border-indigo-500/25 hover:shadow-[0_8px_32px_0_rgba(99,102,241,0.15)] transition duration-300 rounded-2xl p-6 relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 text-slate-800/20 text-7xl font-extrabold select-none pointer-events-none">
+                    DAYS
+                </div>
+                <h3 class="text-sm font-semibold tracking-wider text-slate-400 uppercase mb-3">Next Exam Countdown</h3>
+                <div class="flex items-baseline gap-1">
+                    <span id="countdown-days" class="text-4xl font-extrabold text-indigo-400">14</span>
+                    <span id="countdown-label" class="text-slate-400 text-sm">days remaining</span>
+                </div>
+                <div class="mt-4 relative z-10">
+                    <label for="exam-date-picker" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Set Exam Date</label>
+                    <input type="date" id="exam-date-picker" class="w-full bg-slate-950/60 border border-slate-800 hover:border-slate-700/80 rounded-xl px-3 py-2 text-xs text-indigo-300 focus:outline-none focus:border-indigo-500 cursor-pointer transition duration-200">
+                </div>
+            </div>
+
+            <!-- FA Study Reminders Card -->
+            <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-white/5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:border-emerald-500/25 hover:shadow-[0_8px_32px_0_rgba(16,185,129,0.15)] transition duration-300 rounded-2xl p-6 relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 text-slate-800/20 text-7xl font-extrabold select-none pointer-events-none">
+                    MAIL
+                </div>
+                <h3 class="text-sm font-semibold tracking-wider text-slate-400 uppercase mb-3">FA Study Reminders</h3>
+                <p class="text-xs text-slate-350 leading-relaxed mb-4">
+                    Set your Formative Assessment (FA) date and configure when to receive a priority study plan reminder.
+                </p>
+                
+                <div class="space-y-3 relative z-10 mb-4">
+                    <div>
+                        <label for="fa-date-picker" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Set FA Date</label>
+                        <input type="date" id="fa-date-picker" class="w-full bg-slate-950/60 border border-slate-800 hover:border-slate-700/80 rounded-xl px-3 py-2.5 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 cursor-pointer transition duration-200">
+                    </div>
+                    <div>
+                        <label for="fa-reminder-days" class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Remind Me Early (Days)</label>
+                        <input type="number" id="fa-reminder-days" min="1" max="30" value="3" class="w-full bg-slate-950/60 border border-slate-800 hover:border-slate-700/80 rounded-xl px-3 py-2.5 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 transition duration-200" placeholder="e.g. 3">
+                    </div>
+                </div>
+
+                <button id="email-fa-reminder-btn" class="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold rounded-xl py-3 text-xs shadow-md shadow-emerald-500/10 hover:shadow-emerald-500/20 transition duration-200 flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0l-7.5-4.615a2.25 2.25 0 01-1.07-1.916V6.75" />
+                    </svg>
+                    Email FA Reminder
+                </button>
+            </div>
+        </aside>
+
+        <!-- Right / Middle Columns: Planner Content (3 Cols) -->
+        <div class="lg:col-span-3 space-y-8">
+            <!-- Quick Info / Greetings -->
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900/30 border border-slate-800/50 rounded-2xl p-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-white">Your Study Priority Queue</h2>
+                    <p class="text-sm text-slate-400">Select standard syllabus topics or create custom topics to schedule them based on priority score.</p>
+                </div>
+            </div>
+
+            <!-- Double Grid: Selector Forms (Left) vs Priority Queue (Right) -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-8">
+                
+                <!-- Topic Selection & Custom Add Forms (5 Cols) -->
+                <div class="md:col-span-5 space-y-6">
+                    
+                    <!-- Syllabus Import Card -->
+                    <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-white/5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:border-indigo-500/25 hover:shadow-[0_8px_32px_0_rgba(99,102,241,0.15)] transition duration-300 rounded-2xl p-6">
+                        <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+                            Import Syllabus
+                        </h3>
+                        
+                        <form id="topic-selector-form" class="space-y-4">
+                            <div>
+                                <label for="exam-type" class="block text-slate-400 text-xs font-semibold tracking-wider uppercase mb-2">Select Exam</label>
+                                <div class="relative">
+                                    <select id="exam-type" class="w-full bg-slate-900/80 border border-slate-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition appearance-none cursor-pointer">
+                                        <option value="" disabled selected>Choose an exam...</option>
+                                        <option value="FA">Formative Assessment (FA)</option>
+                                        <option value="ST1">Sessional Test 1 (ST1)</option>
+                                        <option value="ST2">Sessional Test 2 (ST2)</option>
+                                        <option value="ETE">End Term Exam (ETE)</option>
+                                    </select>
+                                    <div class="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-slate-500">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                                        </svg>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Topic Checkboxes -->
+                            <div class="space-y-2">
+                                <span class="block text-slate-400 text-xs font-semibold tracking-wider uppercase mb-2">Available Topics</span>
+                                <div id="syllabus-checkbox-list" class="max-h-48 overflow-y-auto space-y-2.5 bg-slate-900/50 border border-slate-800 rounded-xl p-3.5 text-sm">
+                                    <p class="text-slate-500 italic text-center py-4">Please select an exam first.</p>
+                                </div>
+                            </div>
+
+                            <!-- Divider -->
+                            <div class="relative flex py-2 items-center">
+                                <div class="flex-grow border-t border-slate-800/80"></div>
+                                <span class="flex-shrink mx-4 text-slate-500 text-[10px] uppercase font-bold tracking-widest">or</span>
+                                <div class="flex-grow border-t border-slate-800/80"></div>
+                            </div>
+
+                            <!-- PDF Upload Area -->
+                            <div class="space-y-2">
+                                <label class="block text-slate-400 text-xs font-semibold tracking-wider uppercase mb-1">Upload Syllabus PDF</label>
+                                <div class="border-2 border-dashed border-slate-800 hover:border-indigo-500/50 rounded-xl p-4 text-center cursor-pointer transition duration-200 relative group">
+                                    <input type="file" id="syllabus-pdf-input" accept=".pdf" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-20">
+                                    <div class="space-y-1.5 pointer-events-none">
+                                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-7 h-7 mx-auto text-indigo-400 group-hover:scale-110 transition duration-200">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z" />
+                                        </svg>
+                                        <p class="text-xs font-semibold text-slate-300">Drag & drop or click to upload</p>
+                                        <p class="text-[10px] text-slate-500">PDF files only (Max 10MB)</p>
+                                    </div>
+                                </div>
+                                <div id="pdf-file-info" class="mt-2 text-xs text-indigo-400 font-semibold hidden flex items-center justify-between bg-indigo-500/10 border border-indigo-500/20 px-3 py-2 rounded-lg">
+                                    <span class="truncate" id="pdf-file-name">filename.pdf</span>
+                                    <button type="button" id="remove-pdf-btn" class="text-slate-400 hover:text-rose-450 ml-2 font-bold transition duration-150">&times;</button>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-xl py-3 shadow-md shadow-indigo-600/20 hover:shadow-indigo-600/30 transition duration-200">
+                                Add Selected to Queue
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Custom Topic Card -->
+                    <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-white/5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:border-indigo-500/25 hover:shadow-[0_8px_32px_0_rgba(99,102,241,0.15)] transition duration-300 rounded-2xl p-6">
+                        <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+                            <span class="w-2 h-2 rounded-full bg-purple-500"></span>
+                            Add Custom Topic
+                        </h3>
+                        
+                        <form id="custom-topic-form" class="space-y-4">
+                            <div>
+                                <label for="custom-name" class="block text-slate-400 text-xs font-semibold tracking-wider uppercase mb-1">Topic Name</label>
+                                <input type="text" id="custom-name" class="w-full bg-slate-900/60 border border-slate-700/50 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. Transaction Logs" required>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label for="custom-weightage" class="block text-slate-400 text-xs font-semibold tracking-wider uppercase mb-1">Weightage (Marks)</label>
+                                    <input type="number" id="custom-weightage" min="1" max="100" class="w-full bg-slate-900/60 border border-slate-700/50 rounded-xl px-4 py-2.5 text-white placeholder-slate-600 text-sm focus:outline-none focus:border-indigo-500" placeholder="e.g. 15" required>
+                                </div>
+                                <div>
+                                    <label for="custom-difficulty" class="block text-slate-400 text-xs font-semibold tracking-wider uppercase mb-1">Difficulty (1-5)</label>
+                                    <select id="custom-difficulty" class="w-full bg-slate-900/60 border border-slate-700/50 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500 cursor-pointer">
+                                        <option value="1">1 - Very Easy</option>
+                                        <option value="2">2 - Easy</option>
+                                        <option value="3" selected>3 - Medium</option>
+                                        <option value="4">4 - Hard</option>
+                                        <option value="5">5 - Expert</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button type="submit" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium rounded-xl py-2.5 text-sm transition duration-200">
+                                Add Custom Topic
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+
+                <!-- Priority Queue List (7 Cols) -->
+                <div class="md:col-span-7 space-y-4">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-lg font-bold text-white">Priority Ranked Queue</h3>
+                        <span class="text-xs text-slate-400">Formula: <span class="text-indigo-400 font-semibold">Weightage / Difficulty</span></span>
+                    </div>
+
+                    <!-- Priority Queue Output List -->
+                    <div id="priority-list" class="space-y-4 max-h-[600px] overflow-y-auto pr-1">
+                        <!-- Javascript will populate cards here -->
+                        <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-dashed border-slate-800 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] rounded-2xl p-8 text-center">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-12 h-12 text-slate-600 mx-auto mb-3">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <h4 class="text-slate-300 font-bold mb-1">Queue is empty</h4>
+                            <p class="text-slate-500 text-xs">Add standard or custom syllabus topics to generate your study plan.</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- GeeksforGeeks Article Slide-out Drawer Panel -->
+    <div id="wiki-drawer-backdrop" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-40 transition-opacity duration-300 opacity-0 pointer-events-none"></div>
+    <div id="wiki-drawer" class="fixed top-0 right-0 h-full w-full max-w-lg bg-slate-900/95 border-l border-slate-800 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+        <!-- Drawer Header -->
+        <div class="p-6 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-6 h-6 rounded bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-xs">G</span>
+                <h3 class="text-lg font-bold text-white">GeeksforGeeks Article</h3>
+            </div>
+            <button id="close-drawer-btn" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition duration-200">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="w-4 h-4">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+        
+        <!-- Drawer Content -->
+        <div class="p-8 flex-1 overflow-y-auto" id="wiki-panel">
+            <p class="text-slate-500 italic">No topic details fetched yet.</p>
+        </div>
+
+        <!-- Drawer Footer -->
+        <div class="p-6 border-t border-slate-800/80 bg-slate-950/40 text-center">
+            <p class="text-xs text-slate-500">Links redirect directly to GeeksforGeeks tutorials.</p>
+        </div>
+    </div>
+
+    <!-- Email Preview Modal Backdrop -->
+    <div id="email-modal-backdrop" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-40 transition-opacity duration-300 opacity-0 pointer-events-none"></div>
+    <!-- Email Preview Modal -->
+    <div id="email-modal" class="fixed inset-0 flex items-center justify-center z-50 pointer-events-none transition-transform duration-300 transform scale-95 opacity-0">
+        <div class="bg-[#141e37] border border-slate-800 shadow-2xl rounded-2xl w-full max-w-lg mx-4 overflow-hidden pointer-events-auto flex flex-col">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 bg-[#111827] border-b border-slate-800/80 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5 text-emerald-400">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0l-7.5-4.615a2.25 2.25 0 01-1.07-1.916V6.75" />
+                    </svg>
+                    <h3 class="text-base font-bold text-white">Email Study Plan</h3>
+                </div>
+                <button id="close-email-modal-btn" class="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-800 text-slate-400 hover:bg-slate-700 hover:text-white transition duration-200">
+                    &times;
+                </button>
+            </div>
+            <!-- Modal Content -->
+            <div class="p-6 space-y-4 flex-1 overflow-y-auto max-h-[450px]">
+                <div class="space-y-1">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">To</label>
+                    <div id="email-to-preview" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-300 font-semibold select-none">
+                        student@example.com
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Subject</label>
+                    <div id="email-subject-preview" class="w-full bg-slate-900 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-slate-350 select-none">
+                        [Study Matrix] FA Study Reminder - Priority Topics
+                    </div>
+                </div>
+                <div class="space-y-1">
+                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider">Message Preview</label>
+                    <pre id="email-body-preview" class="w-full bg-slate-950 border border-slate-850 rounded-xl p-4 text-xs text-slate-300 font-sans whitespace-pre-wrap leading-relaxed select-text overflow-y-auto max-h-48"></pre>
+                </div>
+            </div>
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 bg-[#111827]/50 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-end gap-3">
+                <button id="cancel-email-btn" class="w-full sm:w-auto px-4 py-2.5 bg-slate-800 hover:bg-slate-750 text-slate-300 border border-slate-700/60 rounded-xl text-xs font-semibold transition duration-200">
+                    Cancel
+                </button>
+                <button id="send-simulated-btn" class="w-full sm:w-auto px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-indigo-600/15 transition duration-200 flex items-center justify-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+                    </svg>
+                    Send (Simulation)
+                </button>
+                <button id="send-mailto-btn" class="w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-md shadow-emerald-600/15 transition duration-200 flex items-center justify-center gap-1.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-3.5 h-3.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                    </svg>
+                    Open Mail App
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="email-toast" class="fixed bottom-6 right-6 bg-[#10b981] text-white border border-emerald-500/30 px-5 py-4 rounded-xl shadow-2xl z-50 transform translate-y-12 opacity-0 transition duration-300 pointer-events-none flex items-center gap-3 max-w-sm">
+        <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold text-white">✓</div>
+        <div>
+            <h4 class="font-bold text-sm">Success!</h4>
+            <p class="text-xs text-white/90 mt-0.5" id="toast-message">Study plan reminder sent successfully.</p>
+        </div>
+    </div>
+
+    <!-- Script references -->
     <script src="./js/auth.js"></script>
     <script src="./js/app.js"></script>
 </body>

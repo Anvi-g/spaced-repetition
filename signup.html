@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up - Study Matrix Planner</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind Play CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    keyframes: {
+                        'float-slow': {
+                            '0%, 100%': { transform: 'translateY(0px) scale(1)' },
+                            '50%': { transform: 'translateY(-20px) scale(1.05)' }
+                        },
+                        'fadeIn': {
+                            'from': { opacity: '0', transform: 'translateY(10px)' },
+                            'to': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    },
+                    animation: {
+                        'float': 'float-slow 8s ease-in-out infinite',
+                        'float-delayed': 'float-slow 12s ease-in-out infinite 2s',
+                        'fade-in': 'fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards'
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="min-h-screen flex items-center justify-center relative overflow-hidden bg-[#0b0f19]">
+    <!-- Ambient Backdrop Glows -->
+    <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/30 blur-[120px] animate-float"></div>
+    <div class="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/20 blur-[120px] animate-float-delayed"></div>
+
+    <div class="w-full max-w-md p-6 z-10 animate-fade-in">
+        <div class="bg-[#141e37]/45 backdrop-blur-[16px] border border-white/5 shadow-[0_8px_32px_0_rgba(0,0,0,0.37)] hover:border-indigo-500/25 hover:shadow-[0_8px_32px_0_rgba(99,102,241,0.15)] transition duration-300 rounded-2xl p-8 flex flex-col items-center">
+            <!-- Brand Logo -->
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 to-purple-600 flex items-center justify-center text-3xl font-extrabold text-white shadow-lg shadow-indigo-500/30 mb-6 transform hover:rotate-12 transition-transform duration-300">
+                Ω
+            </div>
+            
+            <h1 class="text-3xl font-bold text-white tracking-tight mb-2">Create Account</h1>
+            <p class="text-slate-400 text-sm text-center mb-8">Get started with Spaced Repetition Priority Planner</p>
+
+            <div id="auth-error" class="w-full text-sm text-rose-400 bg-rose-500/10 border border-rose-500/20 px-4 py-3 rounded-lg mb-6 hidden"></div>
+
+            <form id="signup-form" class="w-full space-y-5">
+                <div>
+                    <label for="auth-email" class="block text-slate-300 text-xs font-semibold tracking-wider uppercase mb-2">Email Address</label>
+                    <input type="email" id="auth-email" class="w-full bg-slate-900/60 border border-slate-700/50 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition duration-200" placeholder="name@example.com" required>
+                </div>
+                <div>
+                    <label for="auth-password" class="block text-slate-300 text-xs font-semibold tracking-wider uppercase mb-2">Password</label>
+                    <input type="password" id="auth-password" class="w-full bg-slate-900/60 border border-slate-700/50 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition duration-200" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-medium rounded-xl py-3 shadow-lg shadow-indigo-500/20 hover:shadow-indigo-500/40 transform hover:-translate-y-0.5 transition duration-200 mt-2">
+                    Sign Up
+                </button>
+            </form>
+
+            <div class="mt-8 text-slate-400 text-sm">
+                Already have an account? <a href="login.html" class="text-indigo-400 hover:text-indigo-300 font-semibold transition">Log in</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="./js/auth.js"></script>
+</body>
+</html>
