@@ -1,5 +1,28 @@
 const STORAGE_KEY = 'study_matrix_topics';
 
+const getSavedTopics = () => {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    } catch (e) {
+        return [];
+    }
+};
+
+const getCurrentUser = () => {
+    try {
+        return JSON.parse(localStorage.getItem('currentUser'));
+    } catch (e) {
+        return null;
+    }
+};
+
+const formatLocalDate = (date) => {
+    const y = date.getFullYear();
+    const m = String(date.getMonth() + 1).padStart(2, '0');
+    const d = String(date.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+};
+
 const mockSyllabus = {
     ST1: [
         { name: "Database Normalization", weightage: 15 },
@@ -105,7 +128,7 @@ async function fetchGFGArticle(topicName) {
 
 document.addEventListener('DOMContentLoaded', () => {
     // Auth guard check
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    const currentUser = getCurrentUser();
     if (!currentUser) return window.location.href = 'login.html';
 
     // DOM Selectors
@@ -136,13 +159,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (examDatePicker && countdownDaysEl && countdownLabelEl) {
         const defaultDate = new Date();
         defaultDate.setDate(defaultDate.getDate() + 14);
-        const defaultDateStr = defaultDate.toISOString().split('T')[0];
+        const defaultDateStr = formatLocalDate(defaultDate);
         
         const savedDate = localStorage.getItem('study_matrix_exam_date') || defaultDateStr;
         examDatePicker.value = savedDate;
 
         const updateCountdown = () => {
-            const selectedDate = new Date(examDatePicker.value);
+            const val = examDatePicker.value;
+            if (!val) return;
+            const [y, m, d] = val.split('-').map(Number);
+            const selectedDate = new Date(y, m - 1, d);
             const today = new Date();
             today.setHours(0,0,0,0);
             selectedDate.setHours(0,0,0,0);
@@ -177,7 +203,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Default FA date is 7 days from now
         const defaultFaDate = new Date();
         defaultFaDate.setDate(defaultFaDate.getDate() + 7);
-        const defaultFaDateStr = defaultFaDate.toISOString().split('T')[0];
+        const defaultFaDateStr = formatLocalDate(defaultFaDate);
 
         const savedFaDate = localStorage.getItem('study_matrix_fa_date') || defaultFaDateStr;
         const savedFaDays = localStorage.getItem('study_matrix_fa_reminder_days') || "3";
@@ -252,7 +278,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (checkboxes.length) {
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            const saved = getSavedTopics();
             for (const checkbox of checkboxes) {
                 const { name, weightage } = JSON.parse(checkbox.value);
                 if (saved.some(t => t.name.toLowerCase() === name.toLowerCase())) continue;
@@ -286,7 +312,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const difficulty = parseInt(document.getElementById('custom-difficulty').value);
 
             if (!name || isNaN(marks) || isNaN(difficulty)) return;
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            const saved = getSavedTopics();
             if (saved.some(t => t.name.toLowerCase() === name.toLowerCase())) return alert('Topic already exists.');
 
             saved.push({
@@ -353,7 +379,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Calculate stats and syllabus coverage percentage
     const updateStats = () => {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const saved = getSavedTopics();
         totalTopicsEl.innerText = saved.length;
         totalWeightageEl.innerText = `${saved.reduce((sum, t) => sum + t.marks, 0)} marks`;
         masteredCountEl.innerText = saved.filter(t => t.reviewLevel > 0).length;
@@ -412,7 +438,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const reviewBtn = target.closest('.review-btn');
         const doneBtn = target.closest('.done-btn');
 
-        let saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        let saved = getSavedTopics();
 
         if (deleteBtn) {
             saved = saved.filter(t => t.id !== deleteBtn.getAttribute('data-id'));
@@ -525,7 +551,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (e.target.classList.contains('difficulty-select')) {
             const id = e.target.getAttribute('data-id');
             const diff = parseInt(e.target.value);
-            const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+            const saved = getSavedTopics();
             const topic = saved.find(t => t.id === id);
             if (topic) {
                 topic.difficulty = diff;
@@ -567,7 +593,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let recipientEmail = "";
 
     const openEmailModal = () => {
-        const user = JSON.parse(localStorage.getItem('currentUser')) || { email: "student@example.com" };
+        const user = getCurrentUser() || { email: "student@example.com" };
         recipientEmail = user.email;
 
         const faDateVal = document.getElementById('fa-date-picker')?.value;
@@ -578,7 +604,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let daysLeftStr = "";
 
         if (faDateVal) {
-            const faDate = new Date(faDateVal);
+            const [y, m, d] = faDateVal.split('-').map(Number);
+            const faDate = new Date(y, m - 1, d);
             faDate.setHours(0,0,0,0);
             faDateStr = faDate.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
             
@@ -602,7 +629,7 @@ document.addEventListener('DOMContentLoaded', () => {
         currentEmailSubject = `[Study Matrix] FA Study Reminder - Coming up ${daysLeftStr}`;
         
         // Find FA topics
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const saved = getSavedTopics();
         const faNames = mockSyllabus.FA.map(t => t.name.toLowerCase());
         const userFaTopics = saved.filter(t => faNames.includes(t.name.toLowerCase()));
         
@@ -624,8 +651,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     if (diff <= 0) {
                         body += `   - Review Status: Review Due Now!\n`;
                     } else {
-                        const mins = Math.ceil(diff / 60000);
-                        const display = mins < 60 ? `${mins}m` : mins < 3600 ? `${Math.floor(mins / 60)}m ${mins % 60}s` : `${Math.ceil(mins / 3600)}h`;
+                        const secs = Math.ceil(diff / 1000);
+                        const display = secs < 60 ? `${secs}s` : secs < 3600 ? `${Math.floor(secs / 60)}m ${secs % 60}s` : `${Math.ceil(secs / 3600)}h`;
                         body += `   - Review Status: Due in ${display}\n`;
                     }
                 } else {
@@ -676,6 +703,11 @@ document.addEventListener('DOMContentLoaded', () => {
     closeEmailModalBtn?.addEventListener('click', closeEmailModal);
     cancelEmailBtn?.addEventListener('click', closeEmailModal);
     emailModalBackdrop?.addEventListener('click', closeEmailModal);
+    emailModal?.addEventListener('click', (e) => {
+        if (e.target === emailModal) {
+            closeEmailModal();
+        }
+    });
 
     sendSimulatedBtn?.addEventListener('click', () => {
         closeEmailModal();
@@ -690,13 +722,13 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // Initial state loading
-    const initialTopics = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    const initialTopics = getSavedTopics();
     renderTopics(initialTopics);
     updateStats();
 
     // Spaced Repetition live countdown timer ticker loop
     setInterval(() => {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const saved = getSavedTopics();
         for (const t of saved) {
             const el = document.getElementById(`timer-${t.id}`);
             if (el) {

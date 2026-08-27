@@ -5,8 +5,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const logoutBtn = document.getElementById('logout-btn');
     const userDisplayEmail = document.getElementById('user-display-email');
 
-    const getUsers = () => JSON.parse(localStorage.getItem('users')) || [];
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    const getUsers = () => {
+        try {
+            return JSON.parse(localStorage.getItem('users')) || [];
+        } catch (e) {
+            return [];
+        }
+    };
+    
+    let currentUser = null;
+    try {
+        currentUser = JSON.parse(localStorage.getItem('currentUser'));
+    } catch (e) {
+        currentUser = null;
+    }
 
     const showError = (msg) => {
         if (errorDiv) {
