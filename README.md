@@ -64,16 +64,7 @@ Since the application is purely serverless, you do not need to install any heavy
    ```
 
 2. **Run Locally**:
-   - Double-click `login.html` to open it directly in your browser.
-   - Alternatively, serve it locally using any static server:
-     ```bash
-     # Using Python
-     python3 -m http.server 8000
-     
-     # Using Node.js (npx)
-     npx serve .
-     ```
-   - Open `http://localhost:8000` (or the respective port) in your web browser.
+   - Open `login.html` directly in any web browser (by double-clicking the file or dragging it into a browser tab).
 
 3. **Usage**:
    - Register a new account on the **Sign Up** page.
