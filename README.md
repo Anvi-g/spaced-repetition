@@ -1,73 +1,151 @@
-# 🎓 Study Matrix — Spaced Repetition Priority Planner
+# 🎓 Study Matrix — Spaced Repetition & Exam Priority Planner
 
-Study Matrix is a modern, responsive, and feature-rich study planner designed to help students optimize their exam preparation. By combining **Spaced Repetition scheduling**, **topic weightage tracking (marks)**, and **direct integration with GeeksforGeeks computer science tutorials**, it ensures you focus on high-yield topics when they are most critical.
+Study Matrix is a modern full-stack study management platform engineered to maximize student exam performance. By combining **SuperMemo (SM-2) Spaced Repetition scheduling**, **dynamic priority scoring (weightage / difficulty)**, and **in-app GeeksforGeeks computer science resources**, it ensures students focus their time and cognitive energy on the highest-yield topics when memory retention needs it most.
 
 ---
 
 ## ✨ Features
 
-- **🔐 User Authentication**: 
-  - Complete Login & Sign Up system with client-side verification and route guards.
-  - Persistent user sessions using browser `LocalStorage`.
+- **🔐 Robust User Authentication**:
+  - Secure user registration and login backed by MongoDB and Mongoose.
+  - Passwords salted and hashed with **bcryptjs** via Mongoose pre-save middleware.
+  - Client-side route guards and persistent sessions.
 
-- **📅 Syllabus & Weightage Management**:
-  - Preloaded syllabus templates for standard curriculum exams (`ST1`, `ST2`, `FA`, `ETE`).
-  - Supports adding custom study topics with custom marks/weightage.
+- **📊 Intelligent Priority Score Engine**:
+  - Computes a dynamic Priority Score ($\text{Priority} = \frac{\text{Marks}}{\text{Difficulty}}$) to automatically rank topics by study return-on-investment.
+  - Automatically recalculates priority when marks or difficulty are updated.
 
-- **⏱️ Spaced Repetition Scheduling**:
-  - Interactive queues to track topics from initial review to level 6 (Fully Mastered).
-  - Automated next-review reminders with responsive countdown timers.
+- **⏱️ SuperMemo (SM-2) Spaced Repetition**:
+  - Full schema support for spaced repetition intervals, repetitions, review levels ($0 \to 6$), and dynamic ease factor calculation ($EF \ge 1.3$).
+  - Tracks review history with timestamps, user confidence ratings ($1 \to 5$), and calculated review intervals.
+  - Indexed `nextReviewDate` for fast querying of pending daily revision queues.
 
-- **📚 GeeksforGeeks Slide-out Integration**:
-  - Get instant concept extracts and links to full articles on GeeksforGeeks for key DBMS and computer science topics directly inside the app.
+- **📅 Exam Syllabus & Weightage Management**:
+  - Preloaded syllabus templates for standard university exam formats (`ST1`, `ST2`, `FA`, `ETE`).
+  - Supports adding custom study topics with customizable marks and difficulty ratings.
 
-- **✉️ Shareable Study Plans**:
-  - Simulated email templates to generate summary emails of priority topics.
-  - Native `mailto:` integration to open desktop or mobile email apps with preformatted text.
+- **📚 GeeksforGeeks Direct Integration**:
+  - Slide-out drawer with concept extracts and direct reference links to GeeksforGeeks computer science articles (DBMS, Operating Systems, Data Structures, etc.).
 
-- **🎨 Modern Glassmorphic UI**:
-  - Dark mode aesthetic utilizing Tailwind CSS, sleek backdrop blurs, animated ambient lights, and micro-interactions.
+- **✉️ Shareable Study Summaries**:
+  - Generates email summaries of prioritized topics with one-click native `mailto:` client export.
+
+- **🎨 Modern Glassmorphic Dark UI**:
+  - Sleek dark aesthetic utilizing Tailwind CSS, backdrop blurs, glow effects, and interactive animations.
 
 ---
 
 ## 🛠️ Technology Stack
 
-- **Core**: HTML5, Vanilla JavaScript (ES6)
-- **Styling**: Tailwind CSS (loaded via Play CDN)
-- **State & Storage**: Browser `LocalStorage` (Zero external database dependencies, completely serverless)
+### **Frontend**
+- **Core**: HTML5, Vanilla JavaScript (ES6+ modular architecture)
+- **Styling**: Tailwind CSS (via CDN)
+- **Icons & Components**: Phosphor/Lucide styling & custom SVG assets
+
+### **Backend**
+- **Runtime**: Node.js (v18+)
+- **Framework**: Express.js
+- **Database & ODM**: MongoDB Atlas / local MongoDB with Mongoose
+- **Security & Utilities**: `bcryptjs`, `dotenv`, `cors`, `jsonwebtoken`
+- **Development**: `nodemon`
 
 ---
 
 ## 📂 Project Structure
 
 ```text
-├── index.html        # Main dashboard showing the study matrix planner & stats
-├── login.html        # User login portal with validation
-├── signup.html       # User account creation portal
+├── index.html              # Main dashboard: Study matrix planner, queues & stats
+├── login.html              # User login interface
+├── signup.html             # User registration interface
 ├── js/
-│   ├── app.js        # Core dashboard logic, spaced repetition timers & GeeksforGeeks API
-│   └── auth.js       # LocalStorage authentication flow & client-side route guards
-├── .gitignore        # Version control exclude patterns
-└── README.md         # Project documentation (this file)
+│   ├── app.js              # Client dashboard logic, countdowns & GfG integration
+│   └── auth.js             # Client session management & route guards
+├── server/
+│   ├── config/
+│   │   └── db.js           # Mongoose MongoDB connection handler
+│   ├── models/
+│   │   ├── User.js         # User model with bcrypt password hashing
+│   │   └── StudyTopic.js   # StudyTopic model with SM-2 parameters & priority hook
+│   ├── .env.example        # Template for required environment variables
+│   ├── package.json        # Backend dependencies and scripts
+│   └── server.js           # Express application entry point & health check route
+├── .gitignore              # Excludes node_modules, .env, and sensitive files
+└── README.md               # Project documentation
 ```
+
+---
+
+## ⚙️ Environment Variables
+
+Create a `server/.env` file based on `server/.env.example`:
+
+| Variable | Description | Example |
+| :--- | :--- | :--- |
+| `PORT` | Backend server port | `5000` |
+| `NODE_ENV` | Runtime environment (`development` / `production`) | `development` |
+| `MONGO_URI` | MongoDB Atlas or local connection string | `mongodb+srv://<user>:<password>@cluster0.xxx.mongodb.net/study_matrix` |
+| `JWT_SECRET` | Secret key used for signing authentication tokens | `your_super_secret_jwt_key` |
+| `JWT_EXPIRES_IN` | Token expiration duration | `7d` |
+| `OLLAMA_HOST` | Ollama service endpoint for AI integration *(optional)* | `http://127.0.0.1:11434` |
+| `OLLAMA_MODEL` | Local LLM model identifier | `llama3.2` |
 
 ---
 
 ## 🚀 Getting Started
 
-Since the application is purely serverless, you do not need to install any heavy backends.
+### 1. Prerequisites
+- [Node.js](https://nodejs.org/) (v18 or higher)
+- [MongoDB](https://www.mongodb.com/) (Local instance or MongoDB Atlas cluster)
 
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/Anvi-g/spaced-repetition.git
-   cd spaced-repetition
-   ```
+### 2. Clone the Repository
+```bash
+git clone https://github.com/Anvi-g/spaced-repetition.git
+cd spaced-repetition
+```
 
-2. **Run Locally**:
-   - Open `login.html` directly in any web browser (by double-clicking the file or dragging it into a browser tab).
+### 3. Backend Setup
+```bash
+# Navigate to the server folder
+cd server
 
-3. **Usage**:
-   - Register a new account on the **Sign Up** page.
-   - Log in using your credentials.
-   - Select an exam type (e.g. `FA` or `ETE`), check the topics you want to prioritize, and import them.
-   - Click on topics to view tutorial details, update review status, or email a summary of your priority topics to yourself.
+# Install dependencies
+npm install
+
+# Configure your environment variables
+cp .env.example .env
+# Edit .env with your MongoDB connection string
+
+# Start development server with hot-reload
+npm run dev
+```
+The server will start at `http://localhost:5000`. You can verify health via:
+```bash
+curl http://localhost:5000/api/health
+```
+
+### 4. Frontend Launch
+- Open `login.html` directly in your browser, or serve using any static web server (such as VS Code Live Server or `npx serve .`).
+- Register a user and begin scheduling your high-priority study topics!
+
+---
+
+## 🗄️ Database Schemas
+
+### `User`
+- **Fields**: `name`, `email` (unique), `password` (hashed with salt via bcrypt pre-save hook), `timestamps`.
+- **Methods**: `matchPassword(enteredPassword)` for secure authentication verification.
+
+### `StudyTopic`
+- **Fields**:
+  - `user`: Reference (`ObjectId`) to `User`.
+  - `name`: Name of topic.
+  - `marks` & `difficulty`: Weightage and perceived difficulty ($1 \to 5$).
+  - `priorityScore`: Auto-computed as $\text{marks} / \text{difficulty}$.
+  - **SM-2 Fields**: `reviewLevel`, `repetition`, `interval`, `easeFactor` (min 1.3), `nextReviewDate`, `lastReviewedAt`, `lastConfidenceScore`.
+  - `reviewHistory`: Array recording historical reviews (`reviewedAt`, `rating`, `intervalDays`).
+
+---
+
+## 🛡️ License
+
+This project is licensed under the MIT License.
