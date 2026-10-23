@@ -1,1 +1,5 @@
-node_modules/\n.env\n.DS_Store
+node_modules/
+server/node_modules/
+server/.env
+.env
+.DS_Store
