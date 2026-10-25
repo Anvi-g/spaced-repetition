@@ -63,15 +63,40 @@ Study Matrix is a modern full-stack study management platform engineered to maxi
 ├── server/
 │   ├── config/
 │   │   └── db.js           # Mongoose MongoDB connection handler
+│   ├── controllers/
+│   │   └── authController.js # Auth handlers (register, login, getMe)
+│   ├── middleware/
+│   │   └── authMiddleware.js # JWT protection & verification middleware
 │   ├── models/
 │   │   ├── User.js         # User model with bcrypt password hashing
 │   │   └── StudyTopic.js   # StudyTopic model with SM-2 parameters & priority hook
+│   ├── routes/
+│   │   └── authRoutes.js   # Authentication route definitions
 │   ├── .env.example        # Template for required environment variables
 │   ├── package.json        # Backend dependencies and scripts
 │   └── server.js           # Express application entry point & health check route
 ├── .gitignore              # Excludes node_modules, .env, and sensitive files
 └── README.md               # Project documentation
 ```
+
+---
+
+## 📡 API Endpoints
+
+### Authentication (`/api/auth`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`) & returns JWT token |
+| `POST` | `/api/auth/login` | Public | Authenticate user with credentials & returns JWT token |
+| `GET` | `/api/auth/me` | Private | Retrieve logged-in user profile (`Bearer <token>`) |
+
+### System (`/api`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/health` | Public | Server uptime and health verification |
+
 
 ---
 

@@ -3,19 +3,22 @@ const cors = require('cors');
 const dotenv = require('dotenv');
 const connectDB = require('./config/db');
 
-// Load environment variables from .env
+// Load environment variables
 dotenv.config();
 
-// Connect to MongoDB Atlas
+// Connect to MongoDB
 connectDB();
 
 const app = express();
 
-// Standard Middlewares
+// Middlewares
 app.use(cors());
-app.use(express.json()); // Parses incoming JSON request bodies
+app.use(express.json());
 
-// Base Health Check Route
+// API Routes
+app.use('/api/auth', require('./routes/authRoutes'));
+
+// Health check endpoint
 app.get('/api/health', (req, res) => {
     res.status(200).json({
         status: 'online',
