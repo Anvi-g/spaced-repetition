@@ -64,14 +64,18 @@ Study Matrix is a modern full-stack study management platform engineered to maxi
 │   ├── config/
 │   │   └── db.js           # Mongoose MongoDB connection handler
 │   ├── controllers/
-│   │   └── authController.js # Auth handlers (register, login, getMe)
+│   │   ├── authController.js   # Auth handlers (register, login, getMe)
+│   │   └── topicController.js  # Topic CRUD & SM-2 review processing
 │   ├── middleware/
-│   │   └── authMiddleware.js # JWT protection & verification middleware
+│   │   └── authMiddleware.js   # JWT protection & verification middleware
 │   ├── models/
 │   │   ├── User.js         # User model with bcrypt password hashing
 │   │   └── StudyTopic.js   # StudyTopic model with SM-2 parameters & priority hook
 │   ├── routes/
-│   │   └── authRoutes.js   # Authentication route definitions
+│   │   ├── authRoutes.js   # Authentication route definitions
+│   │   └── topicRoutes.js  # Study topic & spaced repetition routes
+│   ├── utils/
+│   │   └── spacedRepetition.js # SuperMemo SM-2 interval & ease factor algorithm
 │   ├── .env.example        # Template for required environment variables
 │   ├── package.json        # Backend dependencies and scripts
 │   └── server.js           # Express application entry point & health check route
@@ -90,6 +94,18 @@ Study Matrix is a modern full-stack study management platform engineered to maxi
 | `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`) & returns JWT token |
 | `POST` | `/api/auth/login` | Public | Authenticate user with credentials & returns JWT token |
 | `GET` | `/api/auth/me` | Private | Retrieve logged-in user profile (`Bearer <token>`) |
+
+### Study Topics & Spaced Repetition (`/api/topics`)
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/topics` | Private | Get all topics for student sorted by Priority Score |
+| `GET` | `/api/topics/today` | Private | Get pending reviews due today (`nextReviewDate <= endOfToday`) |
+| `POST` | `/api/topics` | Private | Create a single topic (`name`, `marks`, `difficulty`) |
+| `POST` | `/api/topics/bulk` | Private | Bulk import syllabus topics from curriculum template |
+| `PUT` | `/api/topics/:id/review` | Private | Process SM-2 review rating ($1 \to 5$), update interval & schedule |
+| `PUT` | `/api/topics/:id/difficulty` | Private | Update topic difficulty and recalculate priority score |
+| `DELETE` | `/api/topics/:id` | Private | Remove a topic from student's matrix |
 
 ### System (`/api`)
 
