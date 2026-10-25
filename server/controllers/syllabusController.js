@@ -1,0 +1,93 @@
+const { parsePdfSyllabus } = require('../utils/syllabusParser');
+const StudyTopic = require('../models/StudyTopic');
+
+// @desc    Upload handout and return preview checklist (2-step workflow for UI)
+// @route   POST /api/syllabus/upload-pdf
+// @access  Private
+const uploadHandoutAndExtract = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'Please provide a PDF course handout file.' });
+        }
+
+        const fileName = req.file.originalname;
+        const result = await parsePdfSyllabus(req.file.buffer);
+
+        if (result.topics.length === 0) {
+            return res.status(422).json({
+                message: 'No readable syllabus topics could be parsed from this PDF.',
+                fileName
+            });
+        }
+
+        res.status(200).json({
+            message: `Successfully extracted ${result.topics.length} topics from "${fileName}".`,
+            fileName,
+            totalPages: result.totalPages,
+            checklist: result.topics
+        });
+    } catch (error) {
+        console.error('PDF Extraction Error:', error);
+        res.status(500).json({ message: 'Failed to process course handout PDF', error: error.message });
+    }
+};
+
+// @desc    ONE-STEP: Upload PDF -> Extract Topics -> Auto-Import directly into MongoDB!
+// @route   POST /api/syllabus/upload-and-import
+// @access  Private
+const uploadAndImport = async (req, res) => {
+    try {
+        if (!req.file) {
+            return res.status(400).json({ message: 'Please provide a PDF course handout file.' });
+        }
+
+        const fileName = req.file.originalname;
+        const result = await parsePdfSyllabus(req.file.buffer);
+
+        if (result.topics.length === 0) {
+            return res.status(422).json({ message: 'No topics could be extracted from this PDF.' });
+        }
+
+        // Fetch existing topics to prevent duplicates
+        const existingTopics = await StudyTopic.find({ user: req.user._id });
+        const existingNames = new Set(existingTopics.map(t => t.name.toLowerCase()));
+
+        const docsToInsert = [];
+        for (const item of result.topics) {
+            if (!item.name || existingNames.has(item.name.toLowerCase())) continue;
+
+            const marks = Number(item.weightage || 10);
+            const difficulty = Number(item.suggestedDifficulty || 3);
+            docsToInsert.push({
+                user: req.user._id,
+                name: item.name.trim(),
+                marks,
+                difficulty,
+                priorityScore: parseFloat((marks / difficulty).toFixed(2)),
+                nextReviewDate: new Date() // Available immediately for spaced repetition
+            });
+            existingNames.add(item.name.toLowerCase());
+        }
+
+        if (docsToInsert.length === 0) {
+            return res.status(200).json({
+                message: `Parsed "${fileName}", but all ${result.topics.length} topics already exist in your study matrix.`,
+                importedCount: 0
+            });
+        }
+
+        const created = await StudyTopic.insertMany(docsToInsert);
+
+        res.status(201).json({
+            message: `🎉 Success! Extracted and imported ${created.length} new topics from "${fileName}" into your matrix.`,
+            fileName,
+            importedCount: created.length,
+            topics: created
+        });
+    } catch (error) {
+        console.error('Upload and Import Error:', error);
+        res.status(500).json({ message: 'Error during upload and auto-import', error: error.message });
+    }
+};
+
+module.exports = { uploadHandoutAndExtract, uploadAndImport };
