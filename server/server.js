@@ -19,6 +19,7 @@ app.use(express.json());
 app.use('/api/auth', require('./routes/authRoutes'));
 app.use('/api/topics', require('./routes/topicRoutes'));
 app.use('/api/syllabus', require('./routes/syllabusRoutes'));
+app.use('/api/tutor', require('./routes/tutorRoutes')); 
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

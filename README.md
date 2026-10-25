@@ -6,13 +6,14 @@
 [![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
+[![Ollama](https://img.shields.io/badge/Ollama-Local_AI-black?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.ai/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=jsonwebtokens)](https://jwt.io/)
 [![Multer](https://img.shields.io/badge/Multer-Multipart_Uploads-FF6B6B?style=for-the-badge)](https://github.com/expressjs/multer)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <b>A smart, full-stack study management platform combining the SuperMemo (SM-2) Spaced Repetition algorithm, automated PDF syllabus extraction, dynamic priority scoring, and computer science tutorial integration.</b>
+  <b>A smart, full-stack study management platform combining the SuperMemo (SM-2) Spaced Repetition algorithm, automated PDF syllabus extraction, local AI tutoring (Ollama/Qwen3), dynamic priority scoring, and computer science tutorial integration.</b>
 </p>
 
 </div>
@@ -33,11 +34,13 @@ graph TD
             AuthController["Auth Controller (/api/auth)"]
             TopicController["Topic Controller (/api/topics)"]
             SyllabusController["Syllabus Controller (/api/syllabus)"]
+            TutorController["AI Tutor Controller (/api/tutor)"]
         end
         
         subgraph Engines["Core Logic & Engines"]
             SM2Engine["SuperMemo SM-2 Engine<br/>(Ease Factor, Intervals, Queue)"]
             PdfParser["PDF Parsing Engine (pdf-parse)<br/>(Course Handouts, Modules, Lec Plans)"]
+            LocalTutor["Local AI Tutor Service<br/>(Ollama / Qwen3 / GFG Fallback)"]
             BcryptEngine["Bcrypt Salt Hashing"]
         end
     end
@@ -45,6 +48,10 @@ graph TD
     subgraph Database["MongoDB Atlas / Local DB"]
         UsersCollection[("users Collection")]
         TopicsCollection[("studytopics Collection")]
+    end
+    
+    subgraph LocalAI["Local AI Inference (:11434)"]
+        OllamaEngine["Ollama Service (qwen3:8b / llama3.2)"]
     end
     
     Client -->|HTTP Requests / Multipart Uploads| Middleware
@@ -60,7 +67,11 @@ graph TD
     SyllabusController --> PdfParser
     SyllabusController --> TopicsCollection
     
-    PdfParser -->|Extracted Topics & Weightage| TopicsCollection
+    TutorController --> LocalTutor
+    TutorController --> SM2Engine
+    TutorController --> TopicsCollection
+    
+    LocalTutor --> OllamaEngine
 ```
 
 ---
@@ -74,6 +85,7 @@ sequenceDiagram
     participant API as Express API (/api/syllabus)
     participant Parser as PDF Ingestion Engine
     participant DB as MongoDB (StudyTopic)
+    participant Tutor as Local AI Tutor (Ollama)
     participant SM2 as SM-2 Repetition Engine
 
     Student->>API: Upload Course Handout PDF (CHO)
@@ -82,12 +94,15 @@ sequenceDiagram
     API->>DB: Batch Insert Topics with Computed Priority Score (Marks / Difficulty)
     DB-->>Student: 201 Created (Topics populated into student dashboard)
     
-    loop Daily Study & Revision Cycle
+    loop Daily Study & AI-Assisted Revision
         Student->>DB: Fetch Today's Due Topics (nextReviewDate <= Today)
-        Student->>API: Submit Confidence Rating (1 = Hard/Fail, 5 = Perfect)
+        Student->>API: Request Lesson (/api/tutor/explain)
+        API->>Tutor: Generate Blueprint, Exam Traps & Active-Recall Quiz
+        Tutor-->>Student: Structured Lesson + Follow-up Q&A
+        Student->>API: Submit Quiz Score (/api/tutor/grade-quiz)
         API->>SM2: Compute New Ease Factor (EF') & Next Interval (Days)
         SM2->>DB: Update repetition, interval, easeFactor, and nextReviewDate
-        DB-->>Student: Updated Next Review Countdown
+        DB-->>Student: Next Review Date Scheduled!
     end
 ```
 
@@ -99,6 +114,16 @@ sequenceDiagram
   - Secure registration, login, and profile fetching backed by MongoDB and Mongoose.
   - Passwords salted and hashed with **bcryptjs** via Mongoose pre-save hooks.
   - Stateless JWT token authorization (`Bearer <token>`).
+
+- **🤖 Local AI Tutor & Active-Recall Quizzes (Ollama / Qwen3:8b)**:
+  - Generates comprehensive lessons on any study topic with four structured modules:
+    1. 💡 **Core Concept**: Intuitive 2-3 sentence overview.
+    2. ⚙️ **Technical Blueprint**: Architecture, code, or execution flow.
+    3. ⚠️ **Common Exam Traps**: Critical pitfalls and edge cases tested by professors.
+    4. 🧠 **Active-Recall Quiz**: High-yield challenge question for immediate retention testing.
+  - Interactive **Follow-up Q&A** (`/api/tutor/ask`) to answer student doubts in real-time.
+  - **Automated Quiz Grading** (`/api/tutor/grade-quiz`) that feeds results directly back into the SuperMemo SM-2 repetition engine.
+  - **Resilient Fallback**: If local AI is offline, provides direct curated reference links to GeeksforGeeks and MDN Web Docs.
 
 - **📄 Automated PDF Course Handout Ingestion (Multer + PDF-Parse)**:
   - Upload university Course Handout (CHO) PDFs or generic technology roadmaps.
@@ -131,6 +156,7 @@ sequenceDiagram
 | :--- | :--- |
 | **Frontend** | HTML5, Vanilla JavaScript (ES6+), Tailwind CSS (Play CDN), Phosphor / SVG Icons |
 | **Backend** | Node.js (v18+), Express.js |
+| **Local AI Inference** | Ollama (`qwen3:8b`, `llama3.2`) with curated GeeksforGeeks fallback library |
 | **Database & ODM** | MongoDB (Local or Atlas Cluster), Mongoose 8+ |
 | **File Uploads & Parsing**| `multer` (Memory storage), `pdf-parse` |
 | **Security & Utilities** | `bcryptjs`, `jsonwebtoken` (JWT), `dotenv`, `cors` |
@@ -153,7 +179,8 @@ sequenceDiagram
 │   ├── controllers/
 │   │   ├── authController.js   # Auth handlers (register, login, getMe)
 │   │   ├── syllabusController.js # PDF handout upload & auto-import handlers
-│   │   └── topicController.js  # Topic CRUD & SM-2 review processing
+│   │   ├── topicController.js  # Topic CRUD & SM-2 review processing
+│   │   └── tutorController.js  # AI tutor explanation, Q&A & quiz grading
 │   ├── middleware/
 │   │   ├── authMiddleware.js   # JWT protection & verification middleware
 │   │   └── uploadMiddleware.js # Multer configuration for PDF file uploads
@@ -163,9 +190,12 @@ sequenceDiagram
 │   ├── routes/
 │   │   ├── authRoutes.js       # Authentication routes (/api/auth)
 │   │   ├── syllabusRoutes.js   # PDF upload & parsing routes (/api/syllabus)
-│   │   └── topicRoutes.js      # Topic & spaced repetition routes (/api/topics)
+│   │   ├── topicRoutes.js      # Topic & spaced repetition routes (/api/topics)
+│   │   └── tutorRoutes.js      # Local AI tutor endpoints (/api/tutor)
 │   ├── scripts/
 │   │   └── ingestCHO.js        # CLI utility for parsing and ingesting PDF handouts
+│   ├── services/
+│   │   └── localTutorService.js# Ollama integration, prompt engineering & GFG fallback
 │   ├── utils/
 │   │   ├── spacedRepetition.js # SuperMemo SM-2 interval & ease factor algorithm
 │   │   └── syllabusParser.js   # Heuristic PDF text cleaner & CHO parser
@@ -198,13 +228,20 @@ sequenceDiagram
 | `PUT` | `/api/topics/:id/difficulty` | Private | Update topic difficulty and recalculate priority score |
 | `DELETE` | `/api/topics/:id` | Private | Remove a topic from student's matrix |
 
-### 3. Syllabus PDF Ingestion (`/api/syllabus`)
+### 3. Local AI Tutor (`/api/tutor`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/tutor/explain` | Private | Generate structured lesson (Core Concept, Blueprint, Exam Traps, Quiz) |
+| `POST` | `/api/tutor/ask` | Private | Ask follow-up question to the tutor |
+| `POST` | `/api/tutor/grade-quiz` | Private | Grade student quiz rating ($1 \to 5$) and automatically update SM-2 schedule |
+
+### 4. Syllabus PDF Ingestion (`/api/syllabus`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/syllabus/upload-pdf` | Private | Upload PDF handout (`multipart/form-data`) & preview extracted checklist |
 | `POST` | `/api/syllabus/upload-and-import` | Private | Upload PDF, parse topics & auto-insert directly into MongoDB |
 
-### 4. Health Check (`/api/health`)
+### 5. Health Check (`/api/health`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Public | Server uptime and health verification |
@@ -228,13 +265,19 @@ Choose your operating system below to set up and run Study Matrix:
    sudo systemctl enable mongodb
    ```
 
-2. **Clone the Project**:
+2. **(Optional) Install Ollama for Local AI Tutoring**:
+   ```bash
+   curl -fsSL https://ollama.com/install.sh | sh
+   ollama pull qwen3:8b
+   ```
+
+3. **Clone the Project**:
    ```bash
    git clone https://github.com/Anvi-g/spaced-repetition.git
    cd spaced-repetition
    ```
 
-3. **Configure & Start Backend**:
+4. **Configure & Start Backend**:
    ```bash
    cd server
    npm install
@@ -243,7 +286,7 @@ Choose your operating system below to set up and run Study Matrix:
    npm run dev
    ```
 
-4. **Launch Frontend**:
+5. **Launch Frontend**:
    - Open `login.html` directly in your browser, or run `npx serve ..` from the project root.
 
 ---
@@ -263,13 +306,20 @@ Choose your operating system below to set up and run Study Matrix:
    brew services start mongodb-community@7.0
    ```
 
-2. **Clone the Project**:
+2. **(Optional) Install Ollama**:
+   ```bash
+   brew install ollama
+   brew services start ollama
+   ollama pull qwen3:8b
+   ```
+
+3. **Clone the Project**:
    ```bash
    git clone https://github.com/Anvi-g/spaced-repetition.git
    cd spaced-repetition
    ```
 
-3. **Configure & Start Backend**:
+4. **Configure & Start Backend**:
    ```bash
    cd server
    npm install
@@ -277,7 +327,7 @@ Choose your operating system below to set up and run Study Matrix:
    npm run dev
    ```
 
-4. **Launch Frontend**:
+5. **Launch Frontend**:
    - Open `login.html` directly in Safari, Chrome, or Firefox.
 
 ---
@@ -289,15 +339,18 @@ Choose your operating system below to set up and run Study Matrix:
      ```powershell
      winget install OpenJS.NodeJS.LTS
      winget install MongoDB.Server
+     winget install Ollama.Ollama
      ```
    - *Or download official installers:*
      - [Node.js Official Installer](https://nodejs.org/)
      - [MongoDB Community Server MSI](https://www.mongodb.com/try/download/community)
+     - [Ollama for Windows](https://ollama.com/download/windows)
 
-2. **Start MongoDB Service**:
+2. **Start Services**:
    ```powershell
    # In Administrator PowerShell:
    net start MongoDB
+   ollama pull qwen3:8b
    ```
 
 3. **Clone the Project**:
@@ -355,7 +408,7 @@ Configure your `server/.env` based on `server/.env.example`:
 | `JWT_SECRET` | Secret key for signing JSON Web Tokens | `your_super_secret_jwt_key` |
 | `JWT_EXPIRES_IN` | Token duration | `7d` |
 | `OLLAMA_HOST` | Local Ollama host *(optional for local AI)* | `http://127.0.0.1:11434` |
-| `OLLAMA_MODEL` | Local LLM model identifier | `llama3.2` |
+| `OLLAMA_MODEL` | Local LLM model identifier | `qwen3:8b` |
 
 ---
 
