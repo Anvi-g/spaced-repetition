@@ -7,7 +7,9 @@ const {
     bulkCreateTopics,
     updateTopicReview,
     updateTopicDifficulty,
-    deleteTopic
+    deleteTopic,
+    bulkDeleteTopics,
+    deleteCourseTopics
 } = require('../controllers/topicController');
 const { protect } = require('../middleware/authMiddleware');
 
@@ -19,6 +21,8 @@ router.route('/')
     .post(createTopic);
 
 router.post('/bulk', bulkCreateTopics);
+router.delete('/bulk', bulkDeleteTopics);
+router.delete('/course/:courseName', deleteCourseTopics);
 router.get('/today', getTodayReviews);
 
 router.put('/:id/review', updateTopicReview);

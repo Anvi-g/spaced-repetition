@@ -1,5 +1,5 @@
 const StudyTopic = require('../models/StudyTopic');
-const { generateTopicLesson, answerTopicQuestion } = require('../services/localTutorService');
+const { generateTopicLesson, answerTopicQuestion, generateActiveRecallQuestion, gradeStudentAnswer } = require('../services/localTutorService');
 const { calculateNextReview } = require('../utils/spacedRepetition');
 
 // @desc    Get an interactive lesson on a topic (replaces static GFG links)
@@ -56,16 +56,25 @@ const askQuestion = async (req, res) => {
 // @access  Private
 const gradeQuizAttempt = async (req, res) => {
     try {
-        const { topicId, rating } = req.body; // rating between 1 and 5
-
-        const score = Number(rating);
-        if (!score || score < 1 || score > 5) {
-            return res.status(400).json({ message: 'Please provide a valid confidence/quiz rating between 1 and 5.' });
-        }
+        const { topicId, question, studentAnswer, rating } = req.body;
 
         const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
         if (!topic) {
             return res.status(404).json({ message: 'Topic not found or unauthorized.' });
+        }
+
+        let score = Number(rating);
+        let feedback = '';
+        let idealAnswer = '';
+
+        if (studentAnswer && studentAnswer.trim()) {
+            // Student submitted written recall text -> evaluate using local AI model
+            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, studentAnswer.trim());
+            score = evaluation.grade;
+            feedback = evaluation.feedback;
+            idealAnswer = evaluation.idealAnswer;
+        } else if (!score || isNaN(score) || score < 1 || score > 5) {
+            return res.status(400).json({ message: 'Please provide either studentAnswer or a valid rating between 1 and 5.' });
         }
 
         // Run SM-2 Spaced Repetition calculation
@@ -95,10 +104,18 @@ const gradeQuizAttempt = async (req, res) => {
         await topic.save();
 
         res.status(200).json({
-            message: `Quiz graded (${score}/5). Next review scheduled for ${topic.nextReviewDate.toLocaleDateString()} (in ${topic.interval} days).`,
+            message: `Quiz evaluated by AI (${score}/5). Next review scheduled for ${topic.nextReviewDate.toLocaleDateString()} (in ${topic.interval} days).`,
+            grade: score,
+            feedback: feedback || `Recorded recall rating: ${score}/5`,
+            idealAnswer,
             nextReviewDate: topic.nextReviewDate,
             intervalDays: topic.interval,
             reviewLevel: topic.reviewLevel,
+            sm2Calculations: {
+                intervalDays: topic.interval,
+                newEaseFactor: topic.easeFactor,
+                reviewLevel: topic.reviewLevel
+            },
             topic
         });
     } catch (error) {
@@ -106,4 +123,34 @@ const gradeQuizAttempt = async (req, res) => {
     }
 };
 
-module.exports = { explainTopic, askQuestion, gradeQuizAttempt };
+// @desc    Get dynamic active-recall quiz question from AI model or CS knowledge base
+// @route   POST /api/tutor/quiz-question
+// @access  Private
+const getQuizQuestion = async (req, res) => {
+    try {
+        const { topicId, topicName, course, difficulty } = req.body;
+        let name = topicName;
+        let courseName = course || 'General';
+        let diff = Number(difficulty) || 3;
+
+        if (topicId) {
+            const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
+            if (topic) {
+                name = topic.name;
+                courseName = topic.course || courseName;
+                diff = topic.difficulty || diff;
+            }
+        }
+
+        if (!name) {
+            return res.status(400).json({ message: 'Please provide either topicId or topicName.' });
+        }
+
+        const quizData = await generateActiveRecallQuestion(name, courseName, diff);
+        res.status(200).json(quizData);
+    } catch (error) {
+        res.status(500).json({ message: 'Error generating quiz question', error: error.message });
+    }
+};
+
+module.exports = { explainTopic, askQuestion, gradeQuizAttempt, getQuizQuestion };

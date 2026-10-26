@@ -6,7 +6,13 @@ const { calculateNextReview } = require('../utils/spacedRepetition');
 // @access  Private
 const getTopics = async (req, res) => {
     try {
-        const topics = await StudyTopic.find({ user: req.user._id }).sort({ priorityScore: -1 });
+        const { course } = req.query;
+        const filter = { user: req.user._id };
+        if (course && course !== 'All') {
+            filter.course = course;
+        }
+
+        const topics = await StudyTopic.find(filter).sort({ priorityScore: -1 });
         res.status(200).json({ count: topics.length, topics });
     } catch (error) {
         res.status(500).json({ message: 'Error retrieving topics', error: error.message });
@@ -40,7 +46,7 @@ const getTodayReviews = async (req, res) => {
 // @access  Private
 const createTopic = async (req, res) => {
     try {
-        const { name, marks, difficulty } = req.body;
+        const { name, marks, difficulty, course, module } = req.body;
 
         if (!name || marks === undefined) {
             return res.status(400).json({ message: 'Please provide topic name and marks.' });
@@ -62,6 +68,8 @@ const createTopic = async (req, res) => {
         const topic = await StudyTopic.create({
             user: req.user._id,
             name: name.trim(),
+            course: course?.trim() || 'General',
+            module: module?.trim() || 'Core Syllabus',
             marks: Number(marks),
             difficulty: diff,
             priorityScore,
@@ -79,7 +87,7 @@ const createTopic = async (req, res) => {
 // @access  Private
 const bulkCreateTopics = async (req, res) => {
     try {
-        const { topics } = req.body; // Expects an array of { name, weightage }
+        const { topics, course: defaultCourse, sourceFile } = req.body; // Expects an array of { name, weightage }
 
         if (!Array.isArray(topics) || topics.length === 0) {
             return res.status(400).json({ message: 'Please provide an array of topics to import.' });
@@ -93,10 +101,15 @@ const bulkCreateTopics = async (req, res) => {
             if (!item.name || existingNames.has(item.name.toLowerCase())) continue;
             
             const marks = Number(item.weightage || item.marks || 10);
-            const difficulty = 3;
+            const difficulty = Number(item.difficulty || item.suggestedDifficulty || 3);
+            const courseName = item.course || defaultCourse || 'General';
+
             docsToInsert.push({
                 user: req.user._id,
                 name: item.name.trim(),
+                course: courseName,
+                module: item.module || item.unit || 'Core Syllabus',
+                sourceFile: item.sourceFile || sourceFile || null,
                 marks,
                 difficulty,
                 priorityScore: parseFloat((marks / difficulty).toFixed(2)),
@@ -126,9 +139,10 @@ const bulkCreateTopics = async (req, res) => {
 const updateTopicReview = async (req, res) => {
     try {
         const { id } = req.params;
-        const { rating } = req.body; // Confidence rating 1 to 5
+        const rawRating = req.body.rating ?? req.body.quality ?? req.body.score;
+        const rating = Number(rawRating);
 
-        if (rating === undefined || rating < 1 || rating > 5) {
+        if (!rawRating || isNaN(rating) || rating < 1 || rating > 5) {
             return res.status(400).json({ message: 'Please provide a valid confidence rating between 1 and 5.' });
         }
 
@@ -171,6 +185,12 @@ const updateTopicReview = async (req, res) => {
             nextReviewDate: topic.nextReviewDate,
             intervalDays: topic.interval,
             reviewLevel: topic.reviewLevel,
+            sm2Calculations: {
+                intervalDays: topic.interval,
+                newEaseFactor: topic.easeFactor,
+                reviewLevel: topic.reviewLevel,
+                nextReviewDate: topic.nextReviewDate
+            },
             topic
         });
     } catch (error) {
@@ -227,6 +247,57 @@ const deleteTopic = async (req, res) => {
     }
 };
 
+// @desc    Bulk delete multiple study topics
+// @route   DELETE /api/topics/bulk
+// @access  Private
+const bulkDeleteTopics = async (req, res) => {
+    try {
+        const { topicIds } = req.body;
+        if (!Array.isArray(topicIds) || topicIds.length === 0) {
+            return res.status(400).json({ message: 'Please provide an array of topicIds to delete.' });
+        }
+
+        const result = await StudyTopic.deleteMany({
+            _id: { $in: topicIds },
+            user: req.user._id
+        });
+
+        res.status(200).json({
+            message: `Successfully deleted ${result.deletedCount} topics`,
+            deletedCount: result.deletedCount,
+            deletedIds: topicIds
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting topics in bulk', error: error.message });
+    }
+};
+
+// @desc    Delete all topics belonging to an entire course / CHO handout
+// @route   DELETE /api/topics/course/:courseName
+// @access  Private
+const deleteCourseTopics = async (req, res) => {
+    try {
+        const { courseName } = req.params;
+        if (!courseName) {
+            return res.status(400).json({ message: 'Please provide a valid course name.' });
+        }
+
+        const decodedCourse = decodeURIComponent(courseName);
+        const result = await StudyTopic.deleteMany({
+            course: decodedCourse,
+            user: req.user._id
+        });
+
+        res.status(200).json({
+            message: `Successfully deleted all ${result.deletedCount} topics from "${decodedCourse}"`,
+            deletedCount: result.deletedCount,
+            course: decodedCourse
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Error deleting course topics', error: error.message });
+    }
+};
+
 module.exports = {
     getTopics,
     getTodayReviews,
@@ -234,5 +305,7 @@ module.exports = {
     bulkCreateTopics,
     updateTopicReview,
     updateTopicDifficulty,
-    deleteTopic
+    deleteTopic,
+    bulkDeleteTopics,
+    deleteCourseTopics
 };

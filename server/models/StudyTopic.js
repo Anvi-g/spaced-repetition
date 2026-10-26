@@ -18,6 +18,22 @@ const studyTopicSchema = new mongoose.Schema(
             required: [true, 'Weightage/marks is required'],
             min: [1, 'Marks must be at least 1']
         },
+        course: {
+            type: String,
+            default: 'General',
+            trim: true,
+            index: true
+        },
+        module: {
+            type: String,
+            default: 'Core Syllabus',
+            trim: true
+        },
+        sourceFile: {
+            type: String,
+            default: null,
+            trim: true
+        },
         difficulty: {
             type: Number,
             required: true,

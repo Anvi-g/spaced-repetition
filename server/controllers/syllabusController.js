@@ -1,6 +1,21 @@
 const { parsePdfSyllabus } = require('../utils/syllabusParser');
 const StudyTopic = require('../models/StudyTopic');
 
+// Helper to extract clean course name from filename
+const extractCourseFromFilename = (fileName) => {
+    if (!fileName) return 'General Course';
+    let clean = fileName.replace(/\.pdf$/i, '').replace(/^CHO[_\s]+/i, '');
+    const parts = clean.split('_');
+    if (parts.length > 0 && parts[0].trim()) {
+        const title = parts[0].trim();
+        if (title.toUpperCase() === 'CNDC') return 'Computer Networks & Data Comm (CNDC)';
+        if (title.toUpperCase() === 'DNN') return 'Deep Neural Networks (DNN)';
+        if (title.toUpperCase() === 'NALR') return 'NALR';
+        return title;
+    }
+    return 'General Course';
+};
+
 // @desc    Upload handout and return preview checklist (2-step workflow for UI)
 // @route   POST /api/syllabus/upload-pdf
 // @access  Private
@@ -20,11 +35,23 @@ const uploadHandoutAndExtract = async (req, res) => {
             });
         }
 
+        const courseName = extractCourseFromFilename(fileName);
+        const enrichedTopics = result.topics.map(t => ({
+            ...t,
+            course: courseName,
+            sourceFile: fileName,
+            module: t.unit || t.module || 'Core Syllabus'
+        }));
+
         res.status(200).json({
             message: `Successfully extracted ${result.topics.length} topics from "${fileName}".`,
             fileName,
+            course: courseName,
             totalPages: result.totalPages,
-            checklist: result.topics
+            extractedCount: enrichedTopics.length,
+            moduleCount: result.moduleCount || 0,
+            topics: enrichedTopics,
+            checklist: enrichedTopics
         });
     } catch (error) {
         console.error('PDF Extraction Error:', error);
@@ -48,6 +75,8 @@ const uploadAndImport = async (req, res) => {
             return res.status(422).json({ message: 'No topics could be extracted from this PDF.' });
         }
 
+        const courseName = extractCourseFromFilename(fileName);
+
         // Fetch existing topics to prevent duplicates
         const existingTopics = await StudyTopic.find({ user: req.user._id });
         const existingNames = new Set(existingTopics.map(t => t.name.toLowerCase()));
@@ -61,6 +90,9 @@ const uploadAndImport = async (req, res) => {
             docsToInsert.push({
                 user: req.user._id,
                 name: item.name.trim(),
+                course: courseName,
+                module: item.unit || item.module || 'Core Syllabus',
+                sourceFile: fileName,
                 marks,
                 difficulty,
                 priorityScore: parseFloat((marks / difficulty).toFixed(2)),
@@ -71,7 +103,8 @@ const uploadAndImport = async (req, res) => {
 
         if (docsToInsert.length === 0) {
             return res.status(200).json({
-                message: `Parsed "${fileName}", but all ${result.topics.length} topics already exist in your study matrix.`,
+                message: `Parsed "${fileName}" (${courseName}), but all ${result.topics.length} topics already exist in your study matrix.`,
+                course: courseName,
                 importedCount: 0
             });
         }
@@ -79,8 +112,9 @@ const uploadAndImport = async (req, res) => {
         const created = await StudyTopic.insertMany(docsToInsert);
 
         res.status(201).json({
-            message: `🎉 Success! Extracted and imported ${created.length} new topics from "${fileName}" into your matrix.`,
+            message: `🎉 Success! Extracted and imported ${created.length} new topics from "${fileName}" (${courseName}) into your matrix.`,
             fileName,
+            course: courseName,
             importedCount: created.length,
             topics: created
         });

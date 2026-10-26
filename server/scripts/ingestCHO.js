@@ -1,19 +1,37 @@
 #!/usr/bin/env node
 require('dotenv').config({ path: __dirname + '/../.env' });
 const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 const { parsePdfSyllabus } = require('../utils/syllabusParser');
 const StudyTopic = require('../models/StudyTopic');
 const User = require('../models/User');
 
+const extractCourseFromFilename = (fileName) => {
+    if (!fileName) return 'General Course';
+    let clean = fileName.replace(/\.pdf$/i, '').replace(/^CHO[_\s]+/i, '');
+    const parts = clean.split('_');
+    if (parts.length > 0 && parts[0].trim()) {
+        const title = parts[0].trim();
+        if (title.toUpperCase() === 'CNDC') return 'Computer Networks & Data Comm (CNDC)';
+        if (title.toUpperCase() === 'DNN') return 'Deep Neural Networks (DNN)';
+        if (title.toUpperCase() === 'NALR') return 'NALR';
+        return title;
+    }
+    return 'General Course';
+};
+
 async function run() {
     const filePath = process.argv[2];
-    const userEmail = process.argv[3] || 'anvi@study.dev';
+    const userEmail = process.argv[3] || 'gogia.413ana@gmail.com';
 
     if (!filePath || !fs.existsSync(filePath)) {
         console.error('❌ Usage: node scripts/ingestCHO.js <path-to-pdf> [user-email]');
         process.exit(1);
     }
+
+    const baseName = path.basename(filePath);
+    const courseName = extractCourseFromFilename(baseName);
 
     console.log(`🔌 Connecting to MongoDB at ${process.env.MONGO_URI}...`);
     await mongoose.connect(process.env.MONGO_URI);
@@ -24,7 +42,7 @@ async function run() {
         process.exit(1);
     }
 
-    console.log(`📄 Reading and Parsing PDF: "${filePath}"...`);
+    console.log(`📄 Reading and Parsing PDF: "${baseName}" (${courseName})...`);
     const buffer = fs.readFileSync(filePath);
     const { totalPages, topics } = await parsePdfSyllabus(buffer);
     console.log(`✅ Parsed ${totalPages} pages. Found ${topics.length} topics.`);
@@ -40,6 +58,9 @@ async function run() {
             toInsert.push({
                 user: user._id,
                 name: t.name,
+                course: courseName,
+                module: t.unit || t.module || 'Core Syllabus',
+                sourceFile: baseName,
                 marks,
                 difficulty: diff,
                 priorityScore: parseFloat((marks / diff).toFixed(2)),
@@ -50,10 +71,10 @@ async function run() {
     }
 
     if (toInsert.length === 0) {
-        console.log('ℹ️ All topics from this CHO already exist in your matrix.');
+        console.log(`ℹ️ All topics from "${baseName}" already exist in ${user.name}'s matrix.`);
     } else {
         await StudyTopic.insertMany(toInsert);
-        console.log(`🎉 Successfully imported ${toInsert.length} new topics into ${user.name}'s study matrix!`);
+        console.log(`🎉 Successfully imported ${toInsert.length} new topics for "${courseName}" into ${user.name}'s study matrix!`);
     }
 
     await mongoose.disconnect();

@@ -2,18 +2,19 @@
 
 <div align="center">
 
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
+[![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
+[![Vite](https://img.shields.io/badge/Vite_8-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)](https://expressjs.com/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/)
 [![Ollama](https://img.shields.io/badge/Ollama-Local_AI-black?style=for-the-badge&logo=ollama&logoColor=white)](https://ollama.ai/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
 [![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=jsonwebtokens)](https://jwt.io/)
 [![Multer](https://img.shields.io/badge/Multer-Multipart_Uploads-FF6B6B?style=for-the-badge)](https://github.com/expressjs/multer)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
 <p align="center">
-  <b>A smart, full-stack study management platform combining the SuperMemo (SM-2) Spaced Repetition algorithm, automated PDF syllabus extraction, local AI tutoring (Ollama/Qwen3), dynamic priority scoring, and computer science tutorial integration.</b>
+  <b>A full-stack spaced repetition revision engine combining the SuperMemo (SM-2) algorithm, automated PDF syllabus ingestion (Course Handouts), local AI tutoring (Ollama / Qwen3 / Gemma3), dynamic priority scoring, and a modern glassmorphic React frontend.</b>
 </p>
 
 </div>
@@ -24,7 +25,7 @@
 
 ```mermaid
 graph TD
-    Client["Client (Browser / Dashboard / Live Server)"]
+    Client["React 19 Frontend (:3000 / :3001)<br/>(Vite, Tailwind v4, Lucide React, React Router)"]
     
     subgraph ExpressServer["Node.js Express Backend (:5000)"]
         Middleware["Middlewares (CORS, JSON Body Parser, Multer)"]
@@ -38,23 +39,23 @@ graph TD
         end
         
         subgraph Engines["Core Logic & Engines"]
-            SM2Engine["SuperMemo SM-2 Engine<br/>(Ease Factor, Intervals, Queue)"]
+            SM2Engine["SuperMemo SM-2 Engine<br/>(Ease Factor, Intervals, Streak Queue)"]
             PdfParser["PDF Parsing Engine (pdf-parse)<br/>(Course Handouts, Modules, Lec Plans)"]
-            LocalTutor["Local AI Tutor Service<br/>(Ollama / Qwen3 / GFG Fallback)"]
+            LocalTutor["Local AI Tutor Service<br/>(Ollama / Qwen3 / Gemma3 / GFG Fallback)"]
             BcryptEngine["Bcrypt Salt Hashing"]
         end
     end
     
-    subgraph Database["MongoDB Atlas / Local DB"]
+    subgraph Database["MongoDB Database (:27017)"]
         UsersCollection[("users Collection")]
         TopicsCollection[("studytopics Collection")]
     end
     
     subgraph LocalAI["Local AI Inference (:11434)"]
-        OllamaEngine["Ollama Service (qwen3:8b / llama3.2)"]
+        OllamaEngine["Ollama Service (qwen3:8b / gemma3:4b)"]
     end
     
-    Client -->|HTTP Requests / Multipart Uploads| Middleware
+    Client -->|HTTP Proxy (/api) & Multipart Uploads| Middleware
     Middleware --> AuthMiddleware
     AuthMiddleware --> Controllers
     
@@ -82,27 +83,31 @@ graph TD
 sequenceDiagram
     autonumber
     actor Student
+    participant UI as React Dashboard (:3000)
     participant API as Express API (/api/syllabus)
     participant Parser as PDF Ingestion Engine
     participant DB as MongoDB (StudyTopic)
     participant Tutor as Local AI Tutor (Ollama)
     participant SM2 as SM-2 Repetition Engine
 
-    Student->>API: Upload Course Handout PDF (CHO)
+    Student->>UI: Upload Course Handout (CHO) PDF
+    UI->>API: Multipart POST /api/syllabus/upload-and-import
     API->>Parser: Parse Buffer & Extract Modules + Lecture Plan
     Parser-->>API: Array of Topics with Marks & Suggested Difficulty
-    API->>DB: Batch Insert Topics with Computed Priority Score (Marks / Difficulty)
-    DB-->>Student: 201 Created (Topics populated into student dashboard)
+    API->>DB: Batch Insert Topics with Priority Score (Marks / Difficulty)
+    DB-->>UI: 201 Created (Topics populated into student queue)
     
-    loop Daily Study & AI-Assisted Revision
-        Student->>DB: Fetch Today's Due Topics (nextReviewDate <= Today)
-        Student->>API: Request Lesson (/api/tutor/explain)
+    loop Daily Active-Recall Revision
+        Student->>UI: View Due Today Topics (nextReviewDate <= Today)
+        Student->>UI: Open Local AI Tutor Drawer
+        UI->>API: Request Lesson (/api/tutor/explain)
         API->>Tutor: Generate Blueprint, Exam Traps & Active-Recall Quiz
-        Tutor-->>Student: Structured Lesson + Follow-up Q&A
-        Student->>API: Submit Quiz Score (/api/tutor/grade-quiz)
+        Tutor-->>UI: Structured Lesson + Follow-up Doubt Solving
+        Student->>UI: Answer Quiz or Submit Rating (1-5)
+        UI->>API: Process Review (/api/topics/:id/review or /api/tutor/grade-quiz)
         API->>SM2: Compute New Ease Factor (EF') & Next Interval (Days)
         SM2->>DB: Update repetition, interval, easeFactor, and nextReviewDate
-        DB-->>Student: Next Review Date Scheduled!
+        DB-->>UI: Live Dashboard Updated & Next Review Scheduled
     end
 ```
 
@@ -110,29 +115,37 @@ sequenceDiagram
 
 ## ✨ Core Features
 
+- **⚛️ Modern React 19 Frontend**:
+  - Engineered with **React 19**, **Vite**, and **Tailwind CSS v4** (`@tailwindcss/vite`).
+  - Dark glassmorphic aesthetic (`#0b0f19` midnight slate, ambient backdrop lighting, blur panels).
+  - Component-driven architecture: `Navbar`, `TopicCard`, `ReviewModal`, `HandoutUploader`, `LocalTutorDrawer`, `AddTopicModal`.
+  - Client proxy automatically routes `/api` requests seamlessly to the Express server.
+
 - **🔐 Robust User Authentication**:
   - Secure registration, login, and profile fetching backed by MongoDB and Mongoose.
   - Passwords salted and hashed with **bcryptjs** via Mongoose pre-save hooks.
-  - Stateless JWT token authorization (`Bearer <token>`).
+  - Stateless JWT token authorization (`Bearer <token>`) with automatic Axios interceptors and route guards.
 
-- **🤖 Local AI Tutor & Active-Recall Quizzes (Ollama / Qwen3:8b)**:
+- **🤖 Local AI Tutor & Active-Recall Quizzes (Ollama / Qwen3 / Gemma3)**:
   - Generates comprehensive lessons on any study topic with four structured modules:
     1. 💡 **Core Concept**: Intuitive 2-3 sentence overview.
-    2. ⚙️ **Technical Blueprint**: Architecture, code, or execution flow.
+    2. ⚙️ **Technical Blueprint**: Architecture, Node.js / Express code snippets, and execution flows.
     3. ⚠️ **Common Exam Traps**: Critical pitfalls and edge cases tested by professors.
     4. 🧠 **Active-Recall Quiz**: High-yield challenge question for immediate retention testing.
-  - Interactive **Follow-up Q&A** (`/api/tutor/ask`) to answer student doubts in real-time.
-  - **Automated Quiz Grading** (`/api/tutor/grade-quiz`) that feeds results directly back into the SuperMemo SM-2 repetition engine.
+  - Interactive **Follow-up Doubt Solving** (`/api/tutor/ask`) to answer student questions in real-time.
+  - **Automated Quiz Grading** (`/api/tutor/grade-quiz`) that feeds evaluation scores directly into the SuperMemo SM-2 repetition engine.
   - **Resilient Fallback**: If local AI is offline, provides direct curated reference links to GeeksforGeeks and MDN Web Docs.
 
 - **📄 Automated PDF Course Handout Ingestion (Multer + PDF-Parse)**:
-  - Upload university Course Handout (CHO) PDFs or generic technology roadmaps.
-  - Automatically identifies course modules, official percentage weightages, and lecture plans.
+  - Upload university Course Handout (CHO) PDFs directly from the UI or terminal.
+  - Automatically identifies course modules, official percentage weightages (e.g., Section 12), and lecture plans (Section 6/7).
   - Dual modes: **Preview Checklist** (`/api/syllabus/upload-pdf`) and **One-Step Auto-Import** (`/api/syllabus/upload-and-import`).
   - Includes a CLI bulk ingestion tool (`npm run ingest-cho <path-to-pdf>`).
 
 - **⏱️ SuperMemo (SM-2) Spaced Repetition**:
-  - Dynamic Ease Factor formula ($EF' = EF + (0.1 - (5 - q) \cdot (0.08 + (5 - q) \cdot 0.02))$ with hard floor at $1.3$).
+  - Dynamic Ease Factor formula:
+    $$EF' = EF + (0.1 - (5 - q) \times (0.08 + (5 - q) \times 0.02))$$
+    *(with hard floor at $1.3$)*
   - Exponential interval scaling for successful reviews; resets streaks for low confidence ($q < 3$).
   - Tracks review history with timestamps, ratings, and interval days for memory analytics.
   - Indexed `nextReviewDate` for instant querying of daily review queues.
@@ -140,13 +153,11 @@ sequenceDiagram
 - **📊 Intelligent Priority Score Engine**:
   - Automatically ranks topics based on study ROI:
     $$\text{Priority Score} = \frac{\text{Marks (Weightage)}}{\text{Difficulty}}$$
-  - Automatically recalculates priority whenever weightage or difficulty is updated.
+  - Recalculates priority immediately whenever weightage or difficulty is adjusted in the UI.
 
-- **📚 GeeksforGeeks Direct Integration**:
-  - In-app slide-out drawer providing concept summaries and direct reference links for computer science topics.
-
-- **🎨 Modern Glassmorphic Dark UI**:
-  - Tailwind CSS dark aesthetic with backdrop blurs, glowing ambient lighting, and interactive widgets.
+- **📅 Exam Countdown & FA Study Email Generator**:
+  - Configurable countdown timer with interactive date picker.
+  - Built-in Formative Assessment (FA) study reminder generator with one-click **"Open Mail App"** integration.
 
 ---
 
@@ -154,26 +165,44 @@ sequenceDiagram
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | HTML5, Vanilla JavaScript (ES6+), Tailwind CSS (Play CDN), Phosphor / SVG Icons |
+| **Frontend** | React 19, Vite, Tailwind CSS v4, Lucide React, React Router v7, Axios |
 | **Backend** | Node.js (v18+), Express.js |
-| **Local AI Inference** | Ollama (`qwen3:8b`, `llama3.2`) with curated GeeksforGeeks fallback library |
+| **Local AI Inference** | Ollama (`qwen3:8b`, `gemma3:4b`) with curated GeeksforGeeks & MDN fallback library |
 | **Database & ODM** | MongoDB (Local or Atlas Cluster), Mongoose 8+ |
 | **File Uploads & Parsing**| `multer` (Memory storage), `pdf-parse` |
 | **Security & Utilities** | `bcryptjs`, `jsonwebtoken` (JWT), `dotenv`, `cors` |
-| **Development** | `nodemon` (Hot reload) |
+| **Development** | `nodemon` (Backend hot-reload), Vite HMR (Frontend hot-reload) |
 
 ---
 
 ## 📂 Project Structure
 
 ```text
-├── index.html                  # Main dashboard: Study matrix planner, queues & stats
-├── login.html                  # User login interface
-├── signup.html                 # User registration interface
-├── js/
-│   ├── app.js                  # Client dashboard logic, countdowns & GfG integration
-│   └── auth.js                 # Client session management & route guards
-├── server/
+├── client/                     # Modern React + Vite Frontend
+│   ├── public/                 # Static assets
+│   ├── src/
+│   │   ├── api/
+│   │   │   └── client.js       # Axios instance with JWT interceptors
+│   │   ├── context/
+│   │   │   └── AuthContext.jsx # Global auth provider (user, login, register, logout)
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx      # Top navigation with user badge & modal triggers
+│   │   │   ├── TopicCard.jsx   # Priority card with difficulty selector & SM-2 level
+│   │   │   ├── ReviewModal.jsx # SuperMemo SM-2 active recall evaluation dialog
+│   │   │   ├── HandoutUploader.jsx # PDF dropzone & checklist importer
+│   │   │   ├── LocalTutorDrawer.jsx # Ollama lesson generator, chat & auto-grader
+│   │   │   └── AddTopicModal.jsx # Single topic creation dialog
+│   │   ├── pages/
+│   │   │   ├── Login.jsx       # Student authentication page
+│   │   │   ├── Signup.jsx      # Student registration page
+│   │   │   └── Dashboard.jsx   # Main study planner, stats & priority matrix
+│   │   ├── App.jsx             # React Router v7 & route protection guards
+│   │   ├── index.css           # Tailwind v4 glassmorphic theme & typography
+│   │   └── main.jsx            # React root entry point
+│   ├── vite.config.js          # Vite config with @tailwindcss/vite & /api proxy to :5000
+│   └── package.json            # Frontend dependencies
+│
+├── server/                     # Node.js + Express Backend
 │   ├── config/
 │   │   └── db.js               # Mongoose MongoDB connection handler
 │   ├── controllers/
@@ -202,7 +231,8 @@ sequenceDiagram
 │   ├── .env.example            # Template for environment variables
 │   ├── package.json            # Backend dependencies and scripts
 │   └── server.js               # Express application entry point
-├── .gitignore                  # Excludes node_modules, .env, and sensitive files
+│
+├── .gitignore                  # Excludes node_modules, .env, and build artifacts
 └── README.md                   # Project documentation
 ```
 
@@ -213,8 +243,8 @@ sequenceDiagram
 ### 1. Authentication (`/api/auth`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
-| `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`) & returns JWT token |
-| `POST` | `/api/auth/login` | Public | Authenticate user with credentials & returns JWT token |
+| `POST` | `/api/auth/register` | Public | Register user (`name`, `email`, `password`) & return JWT token |
+| `POST` | `/api/auth/login` | Public | Authenticate user with credentials & return JWT token |
 | `GET` | `/api/auth/me` | Private | Retrieve logged-in user profile (`Bearer <token>`) |
 
 ### 2. Study Topics & Spaced Repetition (`/api/topics`)
@@ -223,17 +253,17 @@ sequenceDiagram
 | `GET` | `/api/topics` | Private | Get all topics for student sorted by Priority Score |
 | `GET` | `/api/topics/today` | Private | Get pending reviews due today (`nextReviewDate <= endOfToday`) |
 | `POST` | `/api/topics` | Private | Create a single topic (`name`, `marks`, `difficulty`) |
-| `POST` | `/api/topics/bulk` | Private | Bulk import syllabus topics from curriculum template |
+| `POST` | `/api/topics/bulk` | Private | Bulk import syllabus topics from curriculum checklist |
 | `PUT` | `/api/topics/:id/review` | Private | Process SM-2 review rating ($1 \to 5$), update interval & schedule |
 | `PUT` | `/api/topics/:id/difficulty` | Private | Update topic difficulty and recalculate priority score |
-| `DELETE` | `/api/topics/:id` | Private | Remove a topic from student's matrix |
+| `DELETE` | `/api/topics/:id` | Private | Remove a topic from student's queue |
 
 ### 3. Local AI Tutor (`/api/tutor`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/tutor/explain` | Private | Generate structured lesson (Core Concept, Blueprint, Exam Traps, Quiz) |
 | `POST` | `/api/tutor/ask` | Private | Ask follow-up question to the tutor |
-| `POST` | `/api/tutor/grade-quiz` | Private | Grade student quiz rating ($1 \to 5$) and automatically update SM-2 schedule |
+| `POST` | `/api/tutor/grade-quiz` | Private | Grade student quiz response ($1 \to 5$) and automatically update SM-2 schedule |
 
 ### 4. Syllabus PDF Ingestion (`/api/syllabus`)
 | Method | Endpoint | Access | Description |
@@ -248,147 +278,64 @@ sequenceDiagram
 
 ---
 
-## 💻 Multi-Platform Installation & Setup
+## 💻 Installation & Quick Start
 
-Choose your operating system below to set up and run Study Matrix:
-
-### 🐧 Linux (Ubuntu / Debian / Fedora / Arch)
-
-1. **Install Node.js & MongoDB**:
-   ```bash
-   # Ubuntu / Debian
-   curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
-   sudo apt-get install -y nodejs mongodb
-
-   # Start MongoDB daemon
-   sudo systemctl start mongodb
-   sudo systemctl enable mongodb
-   ```
-
-2. **(Optional) Install Ollama for Local AI Tutoring**:
-   ```bash
-   curl -fsSL https://ollama.com/install.sh | sh
-   ollama pull qwen3:8b
-   ```
-
-3. **Clone the Project**:
-   ```bash
-   git clone https://github.com/Anvi-g/spaced-repetition.git
-   cd spaced-repetition
-   ```
-
-4. **Configure & Start Backend**:
-   ```bash
-   cd server
-   npm install
-   cp .env.example .env
-   # Ensure MONGO_URI in .env is set to mongodb://127.0.0.1:27017/study_matrix
-   npm run dev
-   ```
-
-5. **Launch Frontend**:
-   - Open `login.html` directly in your browser, or run `npx serve ..` from the project root.
+### 1. Prerequisites
+- **Node.js**: v18+ installed
+- **MongoDB**: Running locally at `mongodb://127.0.0.1:27017` or a MongoDB Atlas URI
+- **(Optional) Ollama**: For local AI tutoring (`ollama run qwen3:8b` or `gemma3:4b`)
 
 ---
 
-### 🍎 macOS
+### 2. Setup Backend Server
 
-1. **Install Node.js & MongoDB via Homebrew**:
-   ```bash
-   # Install Homebrew if not already installed (https://brew.sh)
-   brew install node
+```bash
+cd server
+npm install
 
-   # Tap and install MongoDB Community
-   brew tap mongodb/brew
-   brew install mongodb-community@7.0
+# Setup environment variables
+cp .env.example .env
 
-   # Start MongoDB service
-   brew services start mongodb-community@7.0
-   ```
-
-2. **(Optional) Install Ollama**:
-   ```bash
-   brew install ollama
-   brew services start ollama
-   ollama pull qwen3:8b
-   ```
-
-3. **Clone the Project**:
-   ```bash
-   git clone https://github.com/Anvi-g/spaced-repetition.git
-   cd spaced-repetition
-   ```
-
-4. **Configure & Start Backend**:
-   ```bash
-   cd server
-   npm install
-   cp .env.example .env
-   npm run dev
-   ```
-
-5. **Launch Frontend**:
-   - Open `login.html` directly in Safari, Chrome, or Firefox.
+# Start Express server (runs on http://localhost:5000)
+npm run dev
+```
 
 ---
 
-### 🪟 Windows (PowerShell / Command Prompt)
+### 3. Setup React Frontend
 
-1. **Install Node.js & MongoDB**:
-   - Using **winget** in Windows Terminal / PowerShell:
-     ```powershell
-     winget install OpenJS.NodeJS.LTS
-     winget install MongoDB.Server
-     winget install Ollama.Ollama
-     ```
-   - *Or download official installers:*
-     - [Node.js Official Installer](https://nodejs.org/)
-     - [MongoDB Community Server MSI](https://www.mongodb.com/try/download/community)
-     - [Ollama for Windows](https://ollama.com/download/windows)
+In a new terminal window:
 
-2. **Start Services**:
-   ```powershell
-   # In Administrator PowerShell:
-   net start MongoDB
-   ollama pull qwen3:8b
-   ```
+```bash
+cd client
+npm install
 
-3. **Clone the Project**:
-   ```powershell
-   git clone https://github.com/Anvi-g/spaced-repetition.git
-   cd spaced-repetition
-   ```
+# Start Vite dev server (runs on http://localhost:3000 or http://localhost:3001)
+npm run dev
+```
 
-4. **Configure & Start Backend**:
-   ```powershell
-   cd server
-   npm install
-   copy .env.example .env
-   # Edit .env with your favorite editor (Notepad, VS Code)
-   npm run dev
-   ```
-
-5. **Launch Frontend**:
-   - Double click `login.html` to open in your browser, or open in VS Code with the Live Server extension.
+Open your browser to the URL displayed in the terminal (e.g. **http://localhost:3000** or **http://localhost:3001**).
 
 ---
 
 ## ⚡ CLI Tool: Course Handout (CHO) Ingestion
 
-You can ingest university course handout PDFs directly from the terminal without going through the web UI:
+You can ingest university course handout PDFs directly from the terminal without opening the browser:
 
 ```bash
+cd server
+
 # Syntax:
 npm run ingest-cho <path-to-pdf> [user-email]
 
 # Example:
-npm run ingest-cho "/path/to/CHO_System_Design.pdf" anvi@study.dev
+npm run ingest-cho "/home/anvi/uni_books/cho/CHO_System_Design.pdf" gogia.413ana@gmail.com
 ```
 
 **Output:**
 ```text
 🔌 Connecting to MongoDB at mongodb://127.0.0.1:27017/study_matrix...
-📄 Reading and Parsing PDF: "/path/to/CHO_System_Design.pdf"...
+📄 Reading and Parsing PDF: "CHO_System_Design.pdf"...
 ✅ Parsed 8 pages. Found 55 topics.
 🎉 Successfully imported 55 new topics into Anvi's study matrix!
 🏁 Done.
@@ -398,17 +345,17 @@ npm run ingest-cho "/path/to/CHO_System_Design.pdf" anvi@study.dev
 
 ## ⚙️ Environment Variables
 
-Configure your `server/.env` based on `server/.env.example`:
+Configure your `server/.env` file:
 
 | Variable | Description | Default / Example |
 | :--- | :--- | :--- |
 | `PORT` | Backend server port | `5000` |
 | `NODE_ENV` | Application environment | `development` |
-| `MONGO_URI` | MongoDB connection URI (local or Atlas) | `mongodb://127.0.0.1:27017/study_matrix` |
+| `MONGO_URI` | MongoDB connection URI | `mongodb://127.0.0.1:27017/study_matrix` |
 | `JWT_SECRET` | Secret key for signing JSON Web Tokens | `your_super_secret_jwt_key` |
 | `JWT_EXPIRES_IN` | Token duration | `7d` |
-| `OLLAMA_HOST` | Local Ollama host *(optional for local AI)* | `http://127.0.0.1:11434` |
-| `OLLAMA_MODEL` | Local LLM model identifier | `qwen3:8b` |
+| `OLLAMA_HOST` | Local Ollama host *(optional for AI)* | `http://127.0.0.1:11434` |
+| `OLLAMA_MODEL` | Local LLM model identifier | `qwen3:8b` *(or `gemma3:4b` for faster inference)* |
 
 ---
 
