@@ -9,6 +9,7 @@ import HandoutUploader from '../components/HandoutUploader';
 import LocalTutorDrawer from '../components/LocalTutorDrawer';
 import AddTopicModal from '../components/AddTopicModal';
 import FocusPomodoroBar from '../components/FocusPomodoroBar';
+import AdminModal from '../components/AdminModal';
 import {
   Brain,
   Calendar,
@@ -108,6 +109,7 @@ export default function Dashboard() {
   const [tutorTopic, setTutorTopic] = useState(null);
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [emailToast, setEmailToast] = useState(null);
 
@@ -479,6 +481,7 @@ Localhost: http://localhost:3000`;
       <Navbar
         onOpenUpload={() => setIsUploadOpen(true)}
         onOpenAddTopic={() => setIsAddOpen(true)}
+        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       {/* Main Container */}
@@ -1281,6 +1284,14 @@ Localhost: http://localhost:3000`;
           onTopicAdded={(newTopic) => {
             setTopics((prev) => [newTopic, ...prev].sort((a, b) => b.priorityScore - a.priorityScore));
           }}
+        />
+      )}
+
+      {/* Restricted Admin Console Modal */}
+      {isAdminOpen && (
+        <AdminModal
+          isOpen={isAdminOpen}
+          onClose={() => setIsAdminOpen(false)}
         />
       )}
 
