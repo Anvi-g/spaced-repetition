@@ -22,4 +22,20 @@ const upload = multer({
     fileFilter
 });
 
-module.exports = upload;
+// ! Flexible single PDF handler supporting any field name ('handout', 'pdf', 'file', etc.)
+const handlePdfUpload = (req, res, next) => {
+    upload.any()(req, res, (err) => {
+        if (err) {
+            if (err instanceof multer.MulterError) {
+                return res.status(400).json({ message: `Upload error: ${err.message}` });
+            }
+            return res.status(400).json({ message: err.message || 'File upload failed' });
+        }
+        if (req.files && req.files.length > 0) {
+            req.file = req.files[0];
+        }
+        next();
+    });
+};
+
+module.exports = { upload, handlePdfUpload };

@@ -1,13 +1,13 @@
 const express = require('express');
 const router = express.Router();
-const upload = require('../middleware/uploadMiddleware');
+const { handlePdfUpload } = require('../middleware/uploadMiddleware');
 const { protect } = require('../middleware/authMiddleware');
 const { uploadHandoutAndExtract, uploadAndImport } = require('../controllers/syllabusController');
 
-// 1. Preview checklist route
-router.post('/upload-pdf', protect, upload.single('handout'), uploadHandoutAndExtract);
+// 1. Preview checklist route (supports 'handout', 'pdf', 'file' or any field name)
+router.post('/upload-pdf', protect, handlePdfUpload, uploadHandoutAndExtract);
 
 // 2. ONE-STEP: Upload PDF and auto-import into Study Matrix
-router.post('/upload-and-import', protect, upload.single('handout'), uploadAndImport);
+router.post('/upload-and-import', protect, handlePdfUpload, uploadAndImport);
 
 module.exports = router;
