@@ -275,7 +275,14 @@ sequenceDiagram
 | `POST` | `/api/syllabus/upload-pdf` | Private | Upload PDF handout (`multipart/form-data`) & preview extracted checklist |
 | `POST` | `/api/syllabus/upload-and-import` | Private | Upload PDF, parse topics & auto-insert directly into MongoDB |
 
-### 5. Health Check (`/api/health`)
+### 5. Admin & RBAC Telemetry (`/api/admin`)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/admin/stats` | Restricted (`admin`) | Real-time system metrics, registered student counts, and Ollama AI health |
+| `GET` | `/api/admin/users` | Restricted (`admin`) | Directory of all registered users with topic counts and review activity |
+| `PATCH` | `/api/admin/users/:id/role` | Restricted (`admin`) | Promote or demote user role (`student` $\leftrightarrow$ `admin`) |
+
+### 6. Health Check (`/api/health`)
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Public | Server uptime and health verification |

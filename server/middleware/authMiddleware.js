@@ -36,4 +36,19 @@ const protect = async (req, res, next) => {
     return res.status(401).json({ message: 'Authorization token missing. Access denied.' });
 };
 
-module.exports = { protect };
+// Role-based authorization middleware
+const authorize = (...roles) => {
+    return (req, res, next) => {
+        if (!req.user) {
+            return res.status(401).json({ message: 'Not authorized. Please log in first.' });
+        }
+        if (!roles.includes(req.user.role)) {
+            return res.status(403).json({
+                message: `Access denied. Role '${req.user.role || 'student'}' is not authorized to access this restricted route.`
+            });
+        }
+        next();
+    };
+};
+
+module.exports = { protect, authorize };
