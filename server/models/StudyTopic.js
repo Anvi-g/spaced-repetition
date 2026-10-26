@@ -41,14 +41,21 @@ const studyTopicSchema = new mongoose.Schema(
             max: 5,
             default: 3
         },
-        // Priority Score = marks / difficulty (higher = study first)
+        // Flag for topics student flagged as weak
+        isWeakArea: {
+            type: Boolean,
+            default: false,
+            index: true
+        },
+        // Priority score (marks / difficulty, boosted if weak area)
         priorityScore: {
             type: Number,
             default: function () {
-                return parseFloat((this.marks / this.difficulty).toFixed(2));
+                const base = this.marks / (this.difficulty || 3);
+                return parseFloat((this.isWeakArea ? base * 1.5 : base).toFixed(2));
             }
         },
-        // --- Spaced Repetition (SM-2) Parameters ---
+        // SM-2 parameters
         reviewLevel: {
             type: Number,
             default: 0,
@@ -61,7 +68,7 @@ const studyTopicSchema = new mongoose.Schema(
         },
         interval: {
             type: Number,
-            default: 0 // Interval in days (0 = review today)
+            default: 0
         },
         easeFactor: {
             type: Number,
@@ -71,7 +78,7 @@ const studyTopicSchema = new mongoose.Schema(
         nextReviewDate: {
             type: Date,
             default: Date.now,
-            index: true // Indexed for quick "today's pending reviews" queries
+            index: true
         },
         lastReviewedAt: {
             type: Date,
@@ -83,11 +90,11 @@ const studyTopicSchema = new mongoose.Schema(
             max: 5,
             default: null
         },
-        // Tracks past quiz attempts & reviews
+        // Review history logs
         reviewHistory: [
             {
                 reviewedAt: { type: Date, default: Date.now },
-                rating: { type: Number, required: true }, // 1 to 5
+                rating: { type: Number, required: true },
                 intervalDays: { type: Number, required: true }
             }
         ]
@@ -97,10 +104,11 @@ const studyTopicSchema = new mongoose.Schema(
     }
 );
 
-// Pre-save hook: auto-recalculate priorityScore whenever marks or difficulty changes
+// Recalculate priority score before saving
 studyTopicSchema.pre('save', function (next) {
-    if (this.isModified('marks') || this.isModified('difficulty')) {
-        this.priorityScore = parseFloat((this.marks / this.difficulty).toFixed(2));
+    if (this.isModified('marks') || this.isModified('difficulty') || this.isModified('isWeakArea')) {
+        const base = this.marks / (this.difficulty || 3);
+        this.priorityScore = parseFloat((this.isWeakArea ? base * 1.5 : base).toFixed(2));
     }
     next();
 });

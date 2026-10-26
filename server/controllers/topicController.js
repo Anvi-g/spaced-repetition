@@ -1,9 +1,7 @@
 const StudyTopic = require('../models/StudyTopic');
 const { calculateNextReview } = require('../utils/spacedRepetition');
 
-// @desc    Get all topics for the authenticated user (sorted by priority score)
-// @route   GET /api/topics
-// @access  Private
+// Get all user topics sorted by priority
 const getTopics = async (req, res) => {
     try {
         const { course } = req.query;
@@ -19,9 +17,7 @@ const getTopics = async (req, res) => {
     }
 };
 
-// @desc    Get today's pending reviews (nextReviewDate <= current time / end of today)
-// @route   GET /api/topics/today
-// @access  Private
+// Get pending reviews for today
 const getTodayReviews = async (req, res) => {
     try {
         const endOfDay = new Date();
@@ -41,9 +37,7 @@ const getTodayReviews = async (req, res) => {
     }
 };
 
-// @desc    Create a single new study topic
-// @route   POST /api/topics
-// @access  Private
+// Create a new study topic
 const createTopic = async (req, res) => {
     try {
         const { name, marks, difficulty, course, module } = req.body;
@@ -82,9 +76,7 @@ const createTopic = async (req, res) => {
     }
 };
 
-// @desc    Bulk create/import topics from syllabus template
-// @route   POST /api/topics/bulk
-// @access  Private
+// Bulk import topics from syllabus checklist
 const bulkCreateTopics = async (req, res) => {
     try {
         const { topics, course: defaultCourse, sourceFile } = req.body; // Expects an array of { name, weightage }
@@ -100,9 +92,11 @@ const bulkCreateTopics = async (req, res) => {
         for (const item of topics) {
             if (!item.name || existingNames.has(item.name.toLowerCase())) continue;
             
+            const isWeakArea = Boolean(item.isWeakArea);
+            const difficulty = isWeakArea ? Math.max(4, Number(item.difficulty || 4)) : Number(item.difficulty || item.suggestedDifficulty || 3);
             const marks = Number(item.weightage || item.marks || 10);
-            const difficulty = Number(item.difficulty || item.suggestedDifficulty || 3);
             const courseName = item.course || defaultCourse || 'General';
+            const baseScore = marks / difficulty;
 
             docsToInsert.push({
                 user: req.user._id,
@@ -112,7 +106,8 @@ const bulkCreateTopics = async (req, res) => {
                 sourceFile: item.sourceFile || sourceFile || null,
                 marks,
                 difficulty,
-                priorityScore: parseFloat((marks / difficulty).toFixed(2)),
+                isWeakArea,
+                priorityScore: parseFloat((isWeakArea ? baseScore * 1.5 : baseScore).toFixed(2)),
                 nextReviewDate: new Date()
             });
             existingNames.add(item.name.toLowerCase());
@@ -133,9 +128,31 @@ const bulkCreateTopics = async (req, res) => {
     }
 };
 
-// @desc    Update review status with confidence score (Runs Spaced-Repetition SM-2 on Server)
-// @route   PUT /api/topics/:id/review
-// @access  Private
+// Toggle weak area flag on a topic
+const toggleWeakArea = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const topic = await StudyTopic.findOne({ _id: id, user: req.user._id });
+        if (!topic) {
+            return res.status(404).json({ message: 'Topic not found or unauthorized.' });
+        }
+
+        topic.isWeakArea = !topic.isWeakArea;
+        if (topic.isWeakArea && topic.difficulty < 4) {
+            topic.difficulty = 4;
+        }
+        await topic.save();
+
+        res.status(200).json({
+            message: `Topic marked as ${topic.isWeakArea ? 'weak area (prioritized)' : 'standard'}`,
+            topic
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Error toggling weak area', error: error.message });
+    }
+};
+
+// Process SM-2 spaced repetition review
 const updateTopicReview = async (req, res) => {
     try {
         const { id } = req.params;
@@ -198,9 +215,7 @@ const updateTopicReview = async (req, res) => {
     }
 };
 
-// @desc    Update difficulty rating after a study session
-// @route   PUT /api/topics/:id/difficulty
-// @access  Private
+// Update topic difficulty and priority score
 const updateTopicDifficulty = async (req, res) => {
     try {
         const { id } = req.params;
@@ -229,9 +244,7 @@ const updateTopicDifficulty = async (req, res) => {
     }
 };
 
-// @desc    Delete a study topic
-// @route   DELETE /api/topics/:id
-// @access  Private
+// Delete a study topic
 const deleteTopic = async (req, res) => {
     try {
         const { id } = req.params;
@@ -247,9 +260,7 @@ const deleteTopic = async (req, res) => {
     }
 };
 
-// @desc    Bulk delete multiple study topics
-// @route   DELETE /api/topics/bulk
-// @access  Private
+// Bulk delete topics
 const bulkDeleteTopics = async (req, res) => {
     try {
         const { topicIds } = req.body;
@@ -303,6 +314,7 @@ module.exports = {
     getTodayReviews,
     createTopic,
     bulkCreateTopics,
+    toggleWeakArea,
     updateTopicReview,
     updateTopicDifficulty,
     deleteTopic,

@@ -146,7 +146,8 @@ const getQuizQuestion = async (req, res) => {
             return res.status(400).json({ message: 'Please provide either topicId or topicName.' });
         }
 
-        const quizData = await generateActiveRecallQuestion(name, courseName, diff);
+        const forceRefresh = req.query.refresh === 'true' || req.body?.refresh === true;
+        const quizData = await generateActiveRecallQuestion(name, courseName, diff, forceRefresh);
         res.status(200).json(quizData);
     } catch (error) {
         res.status(500).json({ message: 'Error generating quiz question', error: error.message });

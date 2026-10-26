@@ -55,7 +55,7 @@ graph TD
         OllamaEngine["Ollama Service (qwen3:8b / gemma3:4b)"]
     end
     
-    Client -->|HTTP Proxy (/api) & Multipart Uploads| Middleware
+    Client -->|"HTTP Proxy and Multipart Uploads"| Middleware
     Middleware --> AuthMiddleware
     AuthMiddleware --> Controllers
     
@@ -115,32 +115,37 @@ sequenceDiagram
 
 ## ✨ Core Features
 
-- **⚛️ Modern React 19 Frontend**:
-  - Engineered with **React 19**, **Vite**, and **Tailwind CSS v4** (`@tailwindcss/vite`).
-  - Dark glassmorphic aesthetic (`#0b0f19` midnight slate, ambient backdrop lighting, blur panels).
-  - Component-driven architecture: `Navbar`, `TopicCard`, `ReviewModal`, `HandoutUploader`, `LocalTutorDrawer`, `AddTopicModal`.
-  - Client proxy automatically routes `/api` requests seamlessly to the Express server.
+- **🌿 Botanical Glassmorphic Aesthetic**:
+  - Calming, organic botanical theme inspired by eucalyptus greens (`#52b788`, `#74c69d`), deep forest obsidian (`#0c1410`), and warm terracotta accents (`#e07a5f`).
+  - Fluid glassmorphic cards, smooth ambient lighting, and subtle micro-animations.
 
-- **🔐 Robust User Authentication**:
-  - Secure registration, login, and profile fetching backed by MongoDB and Mongoose.
-  - Passwords salted and hashed with **bcryptjs** via Mongoose pre-save hooks.
-  - Stateless JWT token authorization (`Bearer <token>`) with automatic Axios interceptors and route guards.
+- **📚 Course Handout (CHO) Accountability Deck**:
+  - Consolidated single-card view grouping all topics imported from a CHO handout.
+  - **Sequential Study Player ("Study in Sequence")**:
+    - Walks through topics in syllabus order with a progress stepper.
+    - Displays concise, high-yield technical concept explanations with code blueprints and exam pitfalls.
+    - Embedded interactive **Doubt Solver**: ask doubts about the current topic and get instant, direct answers.
+    - Direct **Active-Recall MCQ Test** launch button.
+    - Seamless navigation: `◀ Previous Topic` and `Next Topic in Sequence ▶`.
+  - **View All Together**:
+    - Complete matrix grid of all handout topics with SM-2 retention levels, weightage, and weak area badges.
 
-- **🤖 Local AI Tutor & Active-Recall Quizzes (Ollama / Qwen3 / Gemma3)**:
-  - Generates comprehensive lessons on any study topic with four structured modules:
-    1. 💡 **Core Concept**: Intuitive 2-3 sentence overview.
-    2. ⚙️ **Technical Blueprint**: Architecture, Node.js / Express code snippets, and execution flows.
-    3. ⚠️ **Common Exam Traps**: Critical pitfalls and edge cases tested by professors.
-    4. 🧠 **Active-Recall Quiz**: High-yield challenge question for immediate retention testing.
-  - Interactive **Follow-up Doubt Solving** (`/api/tutor/ask`) to answer student questions in real-time.
-  - **Automated Quiz Grading** (`/api/tutor/grade-quiz`) that feeds evaluation scores directly into the SuperMemo SM-2 repetition engine.
-  - **Resilient Fallback**: If local AI is offline, provides direct curated reference links to GeeksforGeeks and MDN Web Docs.
+- **☑️ Interactive Ingestion Checklist & Weak Area Prioritization**:
+  - Upload CHO PDFs to instantly generate a full syllabus checklist.
+  - Choose exactly which topics to include in your plan.
+  - Tag individual **Weak Areas** with one click, boosting their SM-2 scheduling priority by **1.5x**.
 
-- **📄 Automated PDF Course Handout Ingestion (Multer + PDF-Parse)**:
-  - Upload university Course Handout (CHO) PDFs directly from the UI or terminal.
-  - Automatically identifies course modules, official percentage weightages (e.g., Section 12), and lecture plans (Section 6/7).
-  - Dual modes: **Preview Checklist** (`/api/syllabus/upload-pdf`) and **One-Step Auto-Import** (`/api/syllabus/upload-and-import`).
-  - Includes a CLI bulk ingestion tool (`npm run ingest-cho <path-to-pdf>`).
+- **🎯 Automated Active-Recall MCQ & 3D Flip Cards**:
+  - Generates 4-option multiple choice questions with distractors, traps, and hints.
+  - Automated SuperMemo SM-2 grading:
+    - **Score 5**: Flawless recall on first attempt.
+    - **Score 3**: Correct with hint assistance.
+    - **Score 1**: Incorrect (resets retention streak to 1 day).
+  - Mode toggle between **MCQ Quiz** and **Interactive 3D Flip Card**.
+
+- **⚡ Ultra-Fast Generation Engine**:
+  - In-memory response caching for lessons, MCQs, and doubts (delivering instant 0ms responses on repeated views).
+  - Optimized LLM token predictions with resilient fallbacks to GeeksforGeeks and MDN.
 
 - **⏱️ SuperMemo (SM-2) Spaced Repetition**:
   - Dynamic Ease Factor formula:
@@ -148,12 +153,11 @@ sequenceDiagram
     *(with hard floor at $1.3$)*
   - Exponential interval scaling for successful reviews; resets streaks for low confidence ($q < 3$).
   - Tracks review history with timestamps, ratings, and interval days for memory analytics.
-  - Indexed `nextReviewDate` for instant querying of daily review queues.
 
 - **📊 Intelligent Priority Score Engine**:
   - Automatically ranks topics based on study ROI:
-    $$\text{Priority Score} = \frac{\text{Marks (Weightage)}}{\text{Difficulty}}$$
-  - Recalculates priority immediately whenever weightage or difficulty is adjusted in the UI.
+    $$\text{Priority Score} = \frac{\text{Marks (Weightage)}}{\text{Difficulty}} \times (\text{1.5 if Weak Area})$$
+  - Real-time recalculation upon weightage, difficulty, or weak area toggles.
 
 - **📅 Exam Countdown & FA Study Email Generator**:
   - Configurable countdown timer with interactive date picker.

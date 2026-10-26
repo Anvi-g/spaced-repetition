@@ -4,15 +4,18 @@ const User = require('../models/User');
 const protect = async (req, res, next) => {
     let token;
 
-    // Check for "Bearer <token>" in the Authorization header
+    // Check for "Bearer <token>" in the Authorization header OR in cookies
     if (
         req.headers.authorization &&
         req.headers.authorization.startsWith('Bearer')
     ) {
-        try {
-            // Extract token string
-            token = req.headers.authorization.split(' ')[1];
+        token = req.headers.authorization.split(' ')[1];
+    } else if (req.cookies && req.cookies.token) {
+        token = req.cookies.token;
+    }
 
+    if (token) {
+        try {
             // Verify token signature against JWT_SECRET in .env
             const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
@@ -30,9 +33,7 @@ const protect = async (req, res, next) => {
         }
     }
 
-    if (!token) {
-        return res.status(401).json({ message: 'Authorization token missing. Access denied.' });
-    }
+    return res.status(401).json({ message: 'Authorization token missing. Access denied.' });
 };
 
 module.exports = { protect };

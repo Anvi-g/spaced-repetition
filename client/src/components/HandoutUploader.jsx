@@ -1,6 +1,16 @@
 import React, { useState, useRef } from 'react';
 import api from '../api/client';
-import { UploadCloud, FileText, CheckCircle2, AlertCircle, X, Loader2, Sparkles, ListChecks } from 'lucide-react';
+import {
+  UploadCloud,
+  FileText,
+  CheckCircle2,
+  AlertCircle,
+  X,
+  Loader2,
+  ListChecks,
+  AlertTriangle,
+  Flame
+} from 'lucide-react';
 
 export default function HandoutUploader({ onClose, onImportSuccess }) {
   const [file, setFile] = useState(null);
@@ -8,22 +18,26 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
   const [error, setError] = useState('');
   const [previewData, setPreviewData] = useState(null);
   const [selectedTopics, setSelectedTopics] = useState({});
+  const [weakAreas, setWeakAreas] = useState({});
   const [importedSummary, setImportedSummary] = useState(null);
   const fileInputRef = useRef(null);
 
+  // File selection
   const handleFileChange = (e) => {
     const selected = e.target.files[0];
     if (selected && selected.type === 'application/pdf') {
       setFile(selected);
       setError('');
+      extractPdfChecklist(selected);
     } else {
-      setError('Please select a valid PDF file.');
+      setError('Please select a valid PDF course handout.');
     }
   };
 
-  // 1-Click Fast Import
-  const handleAutoImport = async () => {
-    if (!file) {
+  // Extract syllabus and display checklist
+  const extractPdfChecklist = async (targetFile) => {
+    const uploadFile = targetFile || file;
+    if (!uploadFile) {
       setError('Please select a PDF file first.');
       return;
     }
@@ -32,45 +46,14 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
     setError('');
 
     const formData = new FormData();
-    // ! Send both field names for universal compatibility
-    formData.append('handout', file);
-    formData.append('pdf', file);
-
-    try {
-      const res = await api.post('/syllabus/upload-and-import', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
-      });
-      setImportedSummary(res.data);
-      if (onImportSuccess) {
-        onImportSuccess();
-      }
-    } catch (err) {
-      console.error('Import failed:', err);
-      setError(err.response?.data?.message || 'Failed to parse and import PDF.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Preview & Checklist Selection
-  const handlePreview = async () => {
-    if (!file) {
-      setError('Please select a PDF file first.');
-      return;
-    }
-
-    setLoading(true);
-    setError('');
-
-    const formData = new FormData();
-    formData.append('handout', file);
-    formData.append('pdf', file);
+    formData.append('handout', uploadFile);
+    formData.append('pdf', uploadFile);
 
     try {
       const res = await api.post('/syllabus/upload-pdf', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      
+
       const topicsList = res.data.topics || res.data.checklist || [];
       setPreviewData({
         ...res.data,
@@ -79,28 +62,73 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
         moduleCount: res.data.moduleCount || 0
       });
 
-      // Select all extracted topics by default
       const initialMap = {};
-      topicsList.forEach((_, i) => {
+      const initialWeak = {};
+      topicsList.forEach((t, i) => {
         initialMap[i] = true;
+        if (Number(t.difficulty || t.suggestedDifficulty) >= 4) {
+          initialWeak[i] = true;
+        }
       });
       setSelectedTopics(initialMap);
+      setWeakAreas(initialWeak);
     } catch (err) {
-      console.error('Preview failed:', err);
-      setError(err.response?.data?.message || 'Failed to parse PDF.');
+      console.error('Checklist extraction failed:', err);
+      setError(err.response?.data?.message || 'Failed to extract syllabus from PDF.');
     } finally {
       setLoading(false);
     }
   };
 
-  // Import Selected from Checklist
+  // Toggle weak area for an individual topic
+  const toggleWeakArea = (idx) => {
+    setWeakAreas((prev) => ({
+      ...prev,
+      [idx]: !prev[idx]
+    }));
+  };
+
+  // Bulk toggle all weak areas
+  const toggleAllWeakAreas = (markWeak) => {
+    const previewTopics = previewData?.topics || previewData?.checklist || [];
+    const updated = {};
+    if (markWeak) {
+      previewTopics.forEach((_, idx) => {
+        if (selectedTopics[idx]) {
+          updated[idx] = true;
+        }
+      });
+    }
+    setWeakAreas(updated);
+  };
+
+  // Toggle select all topics
+  const toggleSelectAll = (checked) => {
+    const previewTopics = previewData?.topics || previewData?.checklist || [];
+    const updated = {};
+    if (checked) {
+      previewTopics.forEach((_, idx) => {
+        updated[idx] = true;
+      });
+    }
+    setSelectedTopics(updated);
+  };
+
+  // Import selected topics with weak area priority flags
   const handleImportChecklist = async () => {
     const topicsList = previewData?.topics || previewData?.checklist || [];
     if (!topicsList.length) return;
 
-    const chosen = topicsList.filter((_, idx) => selectedTopics[idx]);
+    const chosen = topicsList
+      .filter((_, idx) => selectedTopics[idx])
+      .map((t, idx) => ({
+        ...t,
+        isWeakArea: Boolean(weakAreas[idx]),
+        difficulty: weakAreas[idx] ? Math.max(4, Number(t.difficulty || 4)) : Number(t.difficulty || 3)
+      }));
+
     if (chosen.length === 0) {
-      setError('Please select at least one topic to import.');
+      setError('Please select at least one topic from the checklist.');
       return;
     }
 
@@ -111,161 +139,208 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
       const res = await api.post('/topics/bulk', {
         topics: chosen,
         course: previewData?.course || 'General Course',
-        sourceFile: previewData?.fileName || null
+        sourceFile: previewData?.fileName || (file ? file.name : null)
       });
+
+      const weakCount = chosen.filter((t) => t.isWeakArea).length;
       setImportedSummary({
-        message: `Successfully imported ${res.data.insertedCount} selected topics!`,
-        totalImported: res.data.insertedCount
+        message: `Successfully imported ${res.data.insertedCount} topics (${weakCount} flagged as Weak Areas with priority boost)!`,
+        totalImported: res.data.insertedCount,
+        weakCount
       });
+
       if (onImportSuccess) {
         onImportSuccess();
       }
     } catch (err) {
-      console.error('Bulk import failed:', err);
+      console.error('Handout import failed:', err);
       setError(err.response?.data?.message || 'Failed to import selected topics.');
     } finally {
       setLoading(false);
     }
   };
 
-  const toggleSelectAll = (checked) => {
-    const topicsList = previewData?.topics || previewData?.checklist || [];
-    const updated = {};
-    if (checked) {
-      topicsList.forEach((_, idx) => {
-        updated[idx] = true;
-      });
-    }
-    setSelectedTopics(updated);
-  };
-
   const previewTopics = previewData?.topics || previewData?.checklist || [];
+  const selectedCount = Object.values(selectedTopics).filter(Boolean).length;
+  const weakCount = Object.entries(weakAreas).filter(([idx, isWeak]) => isWeak && selectedTopics[idx]).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      {/* Backdrop click listener */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto font-sans">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="bg-[#12192b] border border-slate-800 shadow-2xl rounded-2xl w-full max-w-2xl max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto">
+      <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-2xl max-h-[92vh] sm:max-h-[88vh] overflow-hidden flex flex-col relative z-10 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
         
         {/* Header */}
-        <div className="px-5 py-3.5 sm:px-6 sm:py-4 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
-              <UploadCloud className="w-4 h-4" />
+        <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#B46A72] flex items-center justify-center shadow-xs">
+              <UploadCloud className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white">Course Handout (CHO) Ingestion</h3>
-              <p className="text-xs text-slate-400">Extract modules, lectures & exam weightage</p>
+              <h3 className="text-base font-serif font-bold text-[#2D3A47]">Course Handout (CHO) Import</h3>
+              <p className="text-xs text-[#6E7C8A]">Extract syllabus topics & flag weak areas for priority review</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+            className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Body Content with full vertical scrollability */}
-        <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 overscroll-contain">
+        {/* Modal Body */}
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 overscroll-contain">
           
           {error && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+            <div className="p-3.5 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Success View */}
+          {/* Success Screen */}
           {importedSummary ? (
             <div className="py-8 space-y-4 text-center">
-              <div className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 mx-auto flex items-center justify-center">
+              <div className="w-16 h-16 rounded-full bg-[#A8B58A]/25 border border-[#A8B58A]/40 text-[#486b36] mx-auto flex items-center justify-center shadow-xs">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <div>
-                <h4 className="text-lg font-bold text-white">Handout Imported Successfully!</h4>
-                <p className="text-xs text-slate-300 mt-1 max-w-md mx-auto">
+                <h4 className="text-xl font-serif font-bold text-[#2D3A47]">Handout Imported Successfully!</h4>
+                <p className="text-xs text-[#6E7C8A] mt-1.5 max-w-md mx-auto">
                   {importedSummary.message}
                 </p>
               </div>
               <button
                 onClick={onClose}
-                className="px-6 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold shadow-md transition"
+                className="pill-btn-primary px-7 py-2.5 text-xs font-semibold text-[#FFF7E6] shadow-md transition"
               >
                 Go to Dashboard
               </button>
             </div>
           ) : previewData ? (
-            /* Checklist Preview Mode */
+            /* Checklist & Weak Area Selection Screen */
             <div className="space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#2D3A47]/10">
                 <div>
-                  <h4 className="text-sm font-bold text-white">Syllabus Topic Checklist</h4>
-                  <p className="text-xs text-slate-400">
+                  <h4 className="font-serif text-sm font-bold text-[#2D3A47] flex items-center gap-1.5">
+                    <ListChecks className="w-4 h-4 text-[#B46A72]" />
+                    <span>Topic Checklist & Weak Area Selection</span>
+                  </h4>
+                  <p className="text-xs text-[#6E7C8A]">
                     Found {previewData.extractedCount} topics across {previewData.moduleCount} modules
                   </p>
                 </div>
-                <div className="flex items-center gap-2 text-xs">
-                  <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                
+                {/* Global Topic & Weak Area Toggles */}
+                <div className="flex items-center gap-2 text-xs flex-wrap">
+                  <label className="flex items-center gap-1.5 cursor-pointer text-[#2D3A47] glass-block px-3 py-1.5 rounded-full border border-white/60 shadow-xs font-semibold">
                     <input
                       type="checkbox"
-                      checked={previewTopics.length > 0 && Object.keys(selectedTopics).length === previewTopics.length}
+                      checked={previewTopics.length > 0 && selectedCount === previewTopics.length}
                       onChange={(e) => toggleSelectAll(e.target.checked)}
-                      className="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0"
+                      className="rounded accent-[#B46A72] focus:ring-0"
                     />
-                    <span>Select All</span>
+                    <span>Select All ({selectedCount})</span>
                   </label>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleAllWeakAreas(weakCount < selectedCount)}
+                    className="px-3 py-1.5 rounded-full bg-[#F7C8D3]/35 border border-[#B46A72]/30 text-[#B46A72] hover:bg-[#F7C8D3]/50 text-xs font-semibold flex items-center gap-1 transition shadow-xs"
+                  >
+                    <Flame className="w-3.5 h-3.5 text-[#B46A72]" />
+                    <span>{weakCount > 0 ? 'Clear Weak' : 'Mark All Weak'}</span>
+                  </button>
                 </div>
               </div>
 
-              {/* Topics Scroll List */}
-              <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                {previewTopics.map((t, idx) => (
-                  <label
-                    key={idx}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-slate-900/60 border border-slate-800 hover:bg-slate-850 cursor-pointer transition text-xs"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!!selectedTopics[idx]}
-                      onChange={(e) =>
-                        setSelectedTopics((prev) => ({ ...prev, [idx]: e.target.checked }))
-                      }
-                      className="rounded bg-slate-900 border-slate-700 text-indigo-600 focus:ring-0"
-                    />
-                    <div className="flex-1 min-w-0">
-                      <span className="font-semibold text-slate-200 block truncate">{t.name}</span>
-                      <span className="text-[10px] text-slate-400">{t.module}</span>
+              {/* Topics Scrollable Checklist */}
+              <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                {previewTopics.map((t, idx) => {
+                  const isChecked = Boolean(selectedTopics[idx]);
+                  const isWeak = Boolean(weakAreas[idx]) && isChecked;
+
+                  return (
+                    <div
+                      key={idx}
+                      className={`p-3 rounded-2xl border transition flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${
+                        isWeak
+                          ? 'bg-[#F7C8D3]/30 border-[#B46A72]/40 backdrop-blur-md'
+                          : isChecked
+                          ? 'glass-block glass-block-hover hover:border-[#B46A72]/40 shadow-xs'
+                          : 'bg-white/20 border-white/40 opacity-60 backdrop-blur-sm'
+                      }`}
+                    >
+                      {/* Checkbox and Topic Details */}
+                      <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) =>
+                            setSelectedTopics((prev) => ({ ...prev, [idx]: e.target.checked }))
+                          }
+                          className="rounded accent-[#B46A72] focus:ring-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <span className="font-semibold text-[#2D3A47] block truncate text-xs">
+                            {t.name}
+                          </span>
+                          <span className="text-[10px] text-[#6E7C8A]">
+                            {t.module || 'Core Syllabus'} • {t.marks || t.weightage || 10} Marks
+                          </span>
+                        </div>
+                      </label>
+
+                      {/* Weak Area Toggle Button */}
+                      <div className="flex items-center justify-end gap-2 flex-shrink-0 pl-6 sm:pl-0">
+                        {isChecked && (
+                          <button
+                            type="button"
+                            onClick={() => toggleWeakArea(idx)}
+                            className={`px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 transition ${
+                              isWeak
+                                ? 'bg-[#F7C8D3]/40 border border-[#B46A72]/40 text-[#B46A72] shadow-xs'
+                                : 'bg-white/50 hover:bg-white/70 border border-white/60 text-[#6E7C8A]'
+                            }`}
+                            title="Flag as Weak Area to boost revision priority score by 50%"
+                          >
+                            <AlertTriangle className={`w-3.5 h-3.5 ${isWeak ? 'text-[#B46A72]' : 'text-[#82919F]'}`} />
+                            <span>{isWeak ? 'Weak Area' : 'Mark Weak'}</span>
+                          </button>
+                        )}
+                        <span className="text-[10px] font-bold text-[#2D3A47] px-2.5 py-0.5 rounded-full bg-white/40 backdrop-blur-sm border border-white/60">
+                          {t.marks || t.weightage || 10}m
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[10px] font-bold text-indigo-300 px-2 py-0.5 rounded bg-indigo-950 border border-indigo-800">
-                        {t.marks || t.weightage || 10} Marks
-                      </span>
-                    </div>
-                  </label>
-                ))}
+                  );
+                })}
               </div>
 
-              {/* Import Button */}
-              <div className="pt-2 flex items-center justify-end gap-3 border-t border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => setPreviewData(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
-                >
-                  Back to File
-                </button>
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={handleImportChecklist}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 text-white text-xs font-semibold shadow-md transition flex items-center gap-1.5"
-                >
-                  {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                  Import Selected (
-                  {Object.values(selectedTopics).filter(Boolean).length})
-                </button>
+              {/* Bottom Actions */}
+              <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#2D3A47]/10">
+                <div className="text-xs text-[#6E7C8A]">
+                  Selected <strong className="text-[#2D3A47]">{selectedCount}</strong> topics • <strong className="text-[#B46A72]">{weakCount}</strong> weak areas
+                </div>
+                <div className="flex items-center gap-2.5 w-full sm:w-auto">
+                  <button
+                    type="button"
+                    onClick={() => setPreviewData(null)}
+                    className="pill-btn-secondary flex-1 sm:flex-none px-4 py-2 text-xs font-semibold"
+                  >
+                    Change File
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading || selectedCount === 0}
+                    onClick={handleImportChecklist}
+                    className="pill-btn-primary flex-1 sm:flex-none px-5 py-2.5 text-xs font-semibold text-[#FFF7E6] flex items-center justify-center gap-1.5 disabled:opacity-50 shadow-md"
+                  >
+                    {loading ? <Loader2 className="w-4 h-4 animate-spin text-white" /> : <CheckCircle2 className="w-4 h-4 text-white" />}
+                    Import Selected ({selectedCount})
+                  </button>
+                </div>
               </div>
             </div>
           ) : (
@@ -273,7 +348,7 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
             <div className="space-y-4">
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-slate-700 hover:border-indigo-500/60 rounded-2xl p-8 text-center cursor-pointer bg-slate-900/40 hover:bg-slate-900/60 transition group"
+                className="border-2 border-dashed border-[#B46A72]/30 hover:border-[#B46A72] rounded-3xl p-8 text-center cursor-pointer bg-white/18 backdrop-blur-md hover:bg-white/28 transition group shadow-inner"
               >
                 <input
                   type="file"
@@ -282,59 +357,50 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
                   accept=".pdf"
                   className="hidden"
                 />
-                <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-3 group-hover:scale-110 transition">
-                  <FileText className="w-6 h-6" />
+                <div className="w-14 h-14 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#B46A72] flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition shadow-xs">
+                  <FileText className="w-7 h-7" />
                 </div>
-                <p className="text-sm font-semibold text-slate-200">
+                <p className="font-serif font-bold text-base text-[#2D3A47]">
                   {file ? file.name : 'Click or drag course handout PDF here'}
                 </p>
-                <p className="text-xs text-slate-500 mt-1">
-                  Supports university CHO format (e.g. Back End Engineering, System Design)
+                <p className="text-xs text-[#6E7C8A] mt-1 max-w-md mx-auto">
+                  Upload CHO handout to automatically generate topics checklist & select weak areas
                 </p>
               </div>
 
               {file && (
-                <div className="p-3 bg-slate-900/80 border border-slate-800 rounded-xl flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 text-slate-200 truncate">
-                    <FileText className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                    <span className="truncate">{file.name}</span>
-                    <span className="text-slate-500">({(file.size / 1024).toFixed(0)} KB)</span>
+                <div className="p-3.5 glass-block rounded-2xl flex items-center justify-between text-xs shadow-xs">
+                  <div className="flex items-center gap-2 text-[#2D3A47] truncate">
+                    <FileText className="w-4 h-4 text-[#B46A72] flex-shrink-0" />
+                    <span className="truncate font-semibold">{file.name}</span>
+                    <span className="text-[#6E7C8A]">({(file.size / 1024).toFixed(0)} KB)</span>
                   </div>
                   <button
                     onClick={() => setFile(null)}
-                    className="text-slate-400 hover:text-rose-400 ml-2"
+                    className="text-[#82919F] hover:text-[#B46A72] ml-2 text-base"
                   >
                     &times;
                   </button>
                 </div>
               )}
 
-              {/* Action Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+              {/* Extraction Trigger Button */}
+              <div className="pt-2">
                 <button
                   type="button"
                   disabled={!file || loading}
-                  onClick={handlePreview}
-                  className="w-full py-2.5 px-4 rounded-xl bg-slate-800/90 hover:bg-slate-750 text-slate-200 border border-slate-700/60 text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2 disabled:opacity-50"
-                >
-                  <ListChecks className="w-4 h-4 text-indigo-400" />
-                  Preview & Select Topics
-                </button>
-                <button
-                  type="button"
-                  disabled={!file || loading}
-                  onClick={handleAutoImport}
-                  className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 text-white text-xs font-semibold shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2 disabled:opacity-50"
+                  onClick={() => extractPdfChecklist(file)}
+                  className="w-full pill-btn-primary py-2.5 px-4 text-xs font-semibold text-[#FFF7E6] flex items-center justify-center gap-2 disabled:opacity-50 shadow-md"
                 >
                   {loading ? (
                     <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Parsing Handout...
+                      <Loader2 className="w-4 h-4 animate-spin text-white" />
+                      Parsing Syllabus & Building Checklist...
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-4 h-4 text-amber-300" />
-                      1-Click Auto Import All
+                      <ListChecks className="w-4 h-4 text-white" />
+                      Extract Handout & Open Topic Checklist
                     </>
                   )}
                 </button>

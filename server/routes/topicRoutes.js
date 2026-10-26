@@ -5,6 +5,7 @@ const {
     getTodayReviews,
     createTopic,
     bulkCreateTopics,
+    toggleWeakArea,
     updateTopicReview,
     updateTopicDifficulty,
     deleteTopic,
@@ -27,6 +28,7 @@ router.get('/today', getTodayReviews);
 
 router.put('/:id/review', updateTopicReview);
 router.put('/:id/difficulty', updateTopicDifficulty);
+router.put('/:id/weak', toggleWeakArea);
 router.delete('/:id', deleteTopic);
 
 module.exports = router;
