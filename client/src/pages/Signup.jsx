@@ -35,28 +35,35 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#0b0f19]">
-      {/* Ambient Backdrop Glows */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-indigo-900/25 blur-[120px] animate-float pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/20 blur-[120px] animate-float-delayed pointer-events-none" />
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#FAF7F2] font-sans">
+      <div
+        className="fixed inset-0 bg-cover bg-center pointer-events-none opacity-90"
+        style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
+      />
+      <div className="fixed inset-0 bg-stone-900/10 backdrop-blur-[1px] pointer-events-none" />
+
+      {/* Ambient Warm Glows */}
+      <div className="fixed top-[-10%] left-[-8%] w-[60%] h-[60%] rounded-full bg-[#F7C8D3]/15 blur-[160px] animate-float pointer-events-none" />
+      <div className="fixed bottom-[-10%] right-[-10%] w-[55%] h-[55%] rounded-full bg-[#A8B58A]/15 blur-[160px] animate-float-delayed pointer-events-none" />
+      <div className="fixed top-[40%] left-[20%] w-[45%] h-[45%] rounded-full bg-[#FFF7E6]/40 blur-[140px] pointer-events-none" />
 
       <div className="w-full max-w-md z-10">
-        <div className="glass-panel rounded-3xl p-8 sm:p-10 flex flex-col items-center">
+        <div className="glass-panel rounded-3xl p-8 sm:p-10 flex flex-col items-center border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] bg-white/28 backdrop-blur-2xl">
           
-          {/* Logo Badge */}
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-500 via-indigo-600 to-purple-600 flex items-center justify-center text-3xl font-extrabold text-white shadow-xl shadow-indigo-500/30 mb-6 transform hover:rotate-6 transition duration-300 ring-1 ring-white/20">
+          {/* Logo Badge in Rosewood Gradient */}
+          <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#B46A72] to-[#9e535b] flex items-center justify-center text-2xl font-bold text-[#FFF7E6] shadow-lg shadow-[#B46A72]/25 mb-4 ring-2 ring-white/80">
             Ω
           </div>
 
-          <h1 className="text-2xl font-bold text-white tracking-tight text-center">
+          <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2D3A47] tracking-tight text-center">
             Create Account
           </h1>
-          <p className="text-xs text-slate-400 text-center mt-1 mb-6">
-            Join Study Matrix to optimize your revision schedule
+          <p className="text-xs text-[#6E7C8A] text-center mt-1 mb-6">
+            Join Study Sanctuary to optimize your revision schedule
           </p>
 
           {error && (
-            <div className="w-full p-3 rounded-xl bg-rose-500/10 border border-rose-500/25 text-rose-400 text-xs flex items-center gap-2 mb-4">
+            <div className="w-full p-3.5 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-center gap-2 mb-4 font-sans">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{error}</span>
             </div>
@@ -64,7 +71,7 @@ export default function Signup() {
 
           <form onSubmit={handleSubmit} className="w-full space-y-4">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#2D3A47] mb-1.5">
                 Full Name
               </label>
               <input
@@ -73,12 +80,12 @@ export default function Signup() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jane Doe"
                 required
-                className="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 font-sans focus:outline-none focus:border-[#B46A72] focus:ring-2 focus:ring-[#B46A72]/20 shadow-xs transition"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#2D3A47] mb-1.5">
                 Email Address
               </label>
               <input
@@ -87,12 +94,12 @@ export default function Signup() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@example.com"
                 required
-                className="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 font-sans focus:outline-none focus:border-[#B46A72] focus:ring-2 focus:ring-[#B46A72]/20 shadow-xs transition"
               />
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-300 mb-1.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#2D3A47] mb-1.5">
                 Password
               </label>
               <input
@@ -101,32 +108,32 @@ export default function Signup() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full bg-slate-900/80 border border-slate-700/60 rounded-xl px-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
+                className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 font-sans focus:outline-none focus:border-[#B46A72] focus:ring-2 focus:ring-[#B46A72]/20 shadow-xs transition"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 px-4 rounded-xl bg-gradient-to-r from-indigo-600 via-indigo-500 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-semibold shadow-lg shadow-indigo-600/25 hover:shadow-indigo-600/40 transition flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full mt-2 py-3 px-4 pill-btn-primary text-xs font-semibold text-[#FFF7E6] transition flex items-center justify-center gap-2 disabled:opacity-50 shadow-md"
             >
               {loading ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  Creating Account...
+                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <span>Creating Account...</span>
                 </>
               ) : (
                 <>
-                  <UserPlus className="w-4 h-4" />
-                  Get Started
+                  <UserPlus className="w-4 h-4 text-white" />
+                  <span>Get Started</span>
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-8 text-center text-xs text-slate-400">
+          <div className="mt-6 text-center text-xs text-[#6E7C8A] font-sans">
             Already have an account?{' '}
-            <Link to="/login" className="text-indigo-400 hover:text-indigo-300 font-semibold underline underline-offset-4">
+            <Link to="/login" className="text-[#B46A72] hover:text-[#9e535b] font-semibold ml-1">
               Sign in
             </Link>
           </div>

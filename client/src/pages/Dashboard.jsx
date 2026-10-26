@@ -1,22 +1,21 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { getCookie, setCookie } from '../utils/cookieStorage';
 import Navbar from '../components/Navbar';
 import TopicCard from '../components/TopicCard';
 import ReviewModal from '../components/ReviewModal';
 import HandoutUploader from '../components/HandoutUploader';
 import LocalTutorDrawer from '../components/LocalTutorDrawer';
 import AddTopicModal from '../components/AddTopicModal';
+import FocusPomodoroBar from '../components/FocusPomodoroBar';
 import {
   Brain,
   Calendar,
-  Sparkles,
   BookOpen,
   Search,
-  Filter,
   CheckCircle2,
   Clock,
-  Layers,
   FileUp,
   Plus,
   Mail,
@@ -24,13 +23,17 @@ import {
   X,
   ExternalLink,
   ChevronRight,
-  Award,
+  ChevronLeft,
   BarChart3,
-  Flame,
-  Check,
   Trash2,
   CheckSquare,
-  Square
+  Square,
+  ListOrdered,
+  LayoutGrid,
+  ArrowRight,
+  Coffee,
+  SlidersHorizontal,
+  Sparkles
 } from 'lucide-react';
 
 export default function Dashboard() {
@@ -39,29 +42,66 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('all'); // 'all' | 'due' | 'mastered' | 'new'
-  const [selectedCourse, setSelectedCourse] = useState('all'); // 'all' or specific course name
+  const [selectedCourse, setSelectedCourse] = useState('all');
 
-  // Exam Countdown State
-  const [examDate, setExamDate] = useState(() => {
-    const saved = localStorage.getItem('study_matrix_exam_date');
-    if (saved) return saved;
-    const d = new Date();
-    d.setDate(d.getDate() + 14);
-    return d.toISOString().split('T')[0];
+  const userDatesKey = user?.id || user?._id ? `study_matrix_academic_dates_${user.id || user._id}` : 'study_matrix_academic_dates';
+
+  // Academic Calendar Exam Dates State - stored in browser cookies per user
+  const [academicDates, setAcademicDates] = useState(() => {
+    const saved = getCookie('study_matrix_academic_dates');
+    if (saved) {
+      try {
+        return typeof saved === 'object' ? saved : JSON.parse(saved);
+      } catch (_) {}
+    }
+    const today = new Date();
+    const fa = new Date(today); fa.setDate(fa.getDate() + 7);
+    const mid = new Date(today); mid.setDate(mid.getDate() + 21);
+    const comp = new Date(today); comp.setDate(comp.getDate() + 45);
+    return {
+      fa: fa.toISOString().split('T')[0],
+      midsem: mid.toISOString().split('T')[0],
+      compre: comp.toISOString().split('T')[0],
+      reminderDays: 3,
+      selectedMilestone: 'fa'
+    };
   });
 
-  // FA Date and Reminder Offset State
-  const [faDate, setFaDate] = useState(() => {
-    const saved = localStorage.getItem('study_matrix_fa_date');
-    if (saved) return saved;
-    const d = new Date();
-    d.setDate(d.getDate() + 7);
-    return d.toISOString().split('T')[0];
-  });
+  // Sync user-specific academic dates cookie whenever user context updates
+  useEffect(() => {
+    if (user?.id || user?._id) {
+      const userKey = `study_matrix_academic_dates_${user.id || user._id}`;
+      const savedUserDates = getCookie(userKey);
+      if (savedUserDates) {
+        try {
+          setAcademicDates(typeof savedUserDates === 'object' ? savedUserDates : JSON.parse(savedUserDates));
+        } catch (_) {}
+      }
+    }
+  }, [user]);
 
-  const [faReminderDays, setFaReminderDays] = useState(() => {
-    return localStorage.getItem('study_matrix_fa_reminder_days') || '3';
-  });
+  const [showCalendarEdit, setShowCalendarEdit] = useState(false);
+
+  // Mini Calendar grid computation
+  const miniCalendar = useMemo(() => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth();
+    const monthName = today.toLocaleString('default', { month: 'long' }).toUpperCase();
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDay; i++) cells.push(null);
+    for (let d = 1; d <= daysInMonth; d++) cells.push(d);
+    return { year, month, monthName, todayDate: today.getDate(), cells };
+  }, []);
+
+  // Square cards view mode: 'grid' or 'sequence'
+  const [cardViewMode, setCardViewMode] = useState('grid');
+
+  // Independent Sequence State per Subject (e.g. BEE vs DNN)
+  const [activeSequenceCourse, setActiveSequenceCourse] = useState('all');
+  const [courseSequenceIndexes, setCourseSequenceIndexes] = useState({});
 
   // Modal and Drawer States
   const [reviewingTopic, setReviewingTopic] = useState(null);
@@ -71,11 +111,16 @@ export default function Dashboard() {
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [emailToast, setEmailToast] = useState(null);
 
-  // Bulk Selection and Custom Delete Modal States
+  // Bulk Selection and Delete Modal States
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedTopicIds, setSelectedTopicIds] = useState([]);
   const [topicToDelete, setTopicToDelete] = useState(null);
   const [courseToDelete, setCourseToDelete] = useState(null);
+
+  // Section references for smooth scrolling
+  const queueRef = useRef(null);
+  const calendarRef = useRef(null);
+  const statsRef = useRef(null);
 
   // Load topics from server
   const fetchTopics = async () => {
@@ -93,38 +138,98 @@ export default function Dashboard() {
     fetchTopics();
   }, []);
 
-  // Update Exam Date
-  const handleExamDateChange = (newDate) => {
-    setExamDate(newDate);
-    localStorage.setItem('study_matrix_exam_date', newDate);
+  // Update Academic Calendar milestone dates - saved to cookies
+  const updateAcademicDate = (field, value) => {
+    setAcademicDates((prev) => {
+      const updated = { ...prev, [field]: value };
+      setCookie(userDatesKey, updated);
+      return updated;
+    });
   };
 
-  const handleFaDateChange = (newDate) => {
-    setFaDate(newDate);
-    localStorage.setItem('study_matrix_fa_date', newDate);
-  };
-
-  const handleFaReminderDaysChange = (val) => {
-    setFaReminderDays(val);
-    localStorage.setItem('study_matrix_fa_reminder_days', val);
-  };
-
-  // Calculate Days Remaining
-  const daysUntilExam = useMemo(() => {
-    const target = new Date(examDate);
+  // Helper to calculate days remaining
+  const calculateDaysRemaining = (dateStr) => {
+    if (!dateStr) return 0;
+    const target = new Date(dateStr);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
     return diff > 0 ? diff : 0;
-  }, [examDate]);
+  };
 
-  const daysUntilFa = useMemo(() => {
-    const target = new Date(faDate);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const diff = Math.ceil((target - today) / (1000 * 60 * 60 * 24));
-    return diff > 0 ? diff : 0;
-  }, [faDate]);
+  // Live countdowns for Academic Calendar milestones
+  const daysUntilFa = useMemo(() => calculateDaysRemaining(academicDates.fa), [academicDates.fa]);
+  const daysUntilMidsem = useMemo(() => calculateDaysRemaining(academicDates.midsem), [academicDates.midsem]);
+  const daysUntilCompre = useMemo(() => calculateDaysRemaining(academicDates.compre), [academicDates.compre]);
+
+  const activeMilestoneDays = useMemo(() => {
+    if (academicDates.selectedMilestone === 'midsem') return daysUntilMidsem;
+    if (academicDates.selectedMilestone === 'compre') return daysUntilCompre;
+    return daysUntilFa;
+  }, [academicDates.selectedMilestone, daysUntilFa, daysUntilMidsem, daysUntilCompre]);
+
+  const activeMilestoneName = useMemo(() => {
+    if (academicDates.selectedMilestone === 'midsem') return 'Mid-Semester Exam';
+    if (academicDates.selectedMilestone === 'compre') return 'Comprehensive Exam (Compre)';
+    return 'Formative Assessment (FA / Quiz)';
+  }, [academicDates.selectedMilestone]);
+
+  // Unique Subjects/Courses Available in Syllabus
+  const availableCourses = useMemo(() => {
+    const list = Array.from(new Set(topics.map((t) => t.course || 'General'))).filter(Boolean);
+    return list.length > 0 ? list : ['General Course'];
+  }, [topics]);
+
+  // Subject sequence selection logic
+  const currentSequenceSubject = useMemo(() => {
+    if (activeSequenceCourse !== 'all' && availableCourses.includes(activeSequenceCourse)) {
+      return activeSequenceCourse;
+    }
+    if (selectedCourse !== 'all' && availableCourses.includes(selectedCourse)) {
+      return selectedCourse;
+    }
+    return availableCourses[0] || 'General Course';
+  }, [activeSequenceCourse, selectedCourse, availableCourses]);
+
+  // Topics filtered for the active sequence subject
+  const subjectSequenceTopics = useMemo(() => {
+    return topics.filter((t) => (t.course || 'General Course') === currentSequenceSubject);
+  }, [topics, currentSequenceSubject]);
+
+  // Clamped sequence index for this subject
+  const currentSubjectIndex = courseSequenceIndexes[currentSequenceSubject] || 0;
+  const clampedSubjectIndex = Math.min(
+    Math.max(0, currentSubjectIndex),
+    Math.max(0, subjectSequenceTopics.length - 1)
+  );
+
+  const handleNextInSubjectSequence = () => {
+    if (clampedSubjectIndex < subjectSequenceTopics.length - 1) {
+      setCourseSequenceIndexes((prev) => ({
+        ...prev,
+        [currentSequenceSubject]: clampedSubjectIndex + 1
+      }));
+    }
+  };
+
+  const handlePrevInSubjectSequence = () => {
+    if (clampedSubjectIndex > 0) {
+      setCourseSequenceIndexes((prev) => ({
+        ...prev,
+        [currentSequenceSubject]: clampedSubjectIndex - 1
+      }));
+    }
+  };
+
+  const handleSelectSequenceSubject = (courseName) => {
+    setActiveSequenceCourse(courseName);
+    if (courseSequenceIndexes[courseName] === undefined) {
+      setCourseSequenceIndexes((prev) => ({
+        ...prev,
+        [courseName]: 0
+      }));
+    }
+  };
 
   // Difficulty change handler
   const handleDifficultyChange = async (id, newDifficulty) => {
@@ -140,7 +245,7 @@ export default function Dashboard() {
     }
   };
 
-  // Delete topic handler - Opens smooth in-app confirmation modal
+  // Delete topic handler
   const handleDeleteTopic = (id, name) => {
     const target = topics.find((t) => t._id === id) || { _id: id, name: name || 'this topic' };
     setTopicToDelete(target);
@@ -161,7 +266,7 @@ export default function Dashboard() {
     }
   };
 
-  // Delete all topics from a course / CHO handout
+  // Delete all topics from a course
   const handleConfirmDeleteCourse = async () => {
     if (!courseToDelete) return;
     try {
@@ -217,7 +322,7 @@ export default function Dashboard() {
     );
   };
 
-  // ! Course Handout (CHO) Grouping & Accountability Breakdown
+  // Course Handout (CHO) Grouping & Accountability Breakdown
   const choBreakdown = useMemo(() => {
     const groups = {};
     const now = new Date();
@@ -252,7 +357,7 @@ export default function Dashboard() {
     })).sort((a, b) => b.total - a.total);
   }, [topics]);
 
-  // Statistics Computations (Accountable to Selected Course / CHO)
+  // Statistics Computations
   const stats = useMemo(() => {
     const activeList = selectedCourse === 'all'
       ? topics
@@ -266,7 +371,6 @@ export default function Dashboard() {
     const reviewedCount = activeList.filter((t) => t.repetition > 0).length;
     const coveragePct = total > 0 ? Math.round((reviewedCount / total) * 100) : 0;
 
-    // Individual Retention Stage Breakdown
     const retentionBuckets = {
       new: activeList.filter((t) => (t.reviewLevel || 0) === 0).length,
       learning: activeList.filter((t) => (t.reviewLevel || 0) >= 1 && (t.reviewLevel || 0) <= 2).length,
@@ -277,12 +381,11 @@ export default function Dashboard() {
     return { total, dueToday, mastered, totalWeightage, reviewedCount, coveragePct, retentionBuckets };
   }, [topics, selectedCourse]);
 
-  // Filtered Topics (by search, due/status filter, and selected course)
+  // Filtered Topics
   const filteredTopics = useMemo(() => {
     const now = new Date();
     return topics
       .filter((t) => {
-        // Course / CHO accountability filter
         if (selectedCourse !== 'all' && (t.course || 'General') !== selectedCourse) {
           return false;
         }
@@ -314,53 +417,63 @@ export default function Dashboard() {
     return topics.filter((t) => !t.nextReviewDate || new Date(t.nextReviewDate) <= now);
   }, [topics]);
 
-  // Dynamic Email Generation
+  // Dynamic Email Generation tailored to Academic Calendar milestone
   const recipientEmail = user?.email || 'gogia.413ana@gmail.com';
   const recipientName = user?.name || 'Anvi';
 
-  const emailSubject = `[Study Matrix] FA Study Reminder - Priority Revision Plan (${daysUntilFa} Days Remaining)`;
-  
+  const emailSubject = `[Study Matrix] Academic Calendar: ${activeMilestoneName} Revision Plan (${activeMilestoneDays} Days Remaining)`;
+
   const emailBody = useMemo(() => {
     const topTopics = topics.slice(0, 7);
-    const listStr = topTopics.length > 0 
+    const listStr = topTopics.length > 0
       ? topTopics.map((t, i) => `${i + 1}. [${t.course || 'General'}] ${t.name}\n   - Priority: ${Number(t.priorityScore).toFixed(2)} (Marks: ${t.marks}m, Diff: ${t.difficulty}/5)\n   - SM-2 Level: L${t.reviewLevel || 0} (${t.repetition || 0} reviews completed)\n   - Next Scheduled Review: ${t.nextReviewDate ? new Date(t.nextReviewDate).toLocaleDateString() : 'Due Today'}`).join('\n\n')
       : 'No syllabus topics currently queued.';
 
+    const targetDateStr = academicDates[academicDates.selectedMilestone] || academicDates.fa;
+
     return `Hi ${recipientName},
 
-This is your automated Study Matrix revision reminder for your upcoming Formative Assessment (FA).
+This is your automated revision reminder based on your University Academic Calendar.
 
-📅 FA Exam Date: ${new Date(faDate).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} (in ${daysUntilFa} days)
-⏰ Reminder Schedule: ${faReminderDays} days early
+📅 Upcoming Exam Milestone: ${activeMilestoneName}
+🗓️ Academic Calendar Date: ${new Date(targetDateStr).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })} (in ${activeMilestoneDays} days)
+⏰ Reminder Lead Time: ${academicDates.reminderDays} days early
 📊 Total Syllabus Topics: ${stats.total} | Mastered (L5+): ${stats.mastered} | Reviews Due Today: ${stats.dueToday}
 
 ⚡ TOP HIGH-YIELD TOPICS TO REVISE FIRST (Ordered by Priority Score = Marks / Difficulty):
 ${listStr}
 
 💡 High-Retention Study Strategy:
-1. Revise topics with Priority Score >= 4.0 first.
-2. Test yourself using Active Recall before checking notes.
-3. Grade each review 1-5 in Study Matrix to let the SuperMemo SM-2 algorithm calculate optimal spaced repetition intervals.
+1. Revise high-priority topics with Priority Score >= 4.0 first.
+2. Complete the comprehensive multi-question active recall quiz before checking explanations.
+3. SuperMemo SM-2 adjusts repetition intervals automatically based on your quiz accuracy.
 
 Best of luck with your revision!
-— Study Matrix Priority Planner
-Localhost: http://localhost:3001`;
-  }, [recipientName, faDate, daysUntilFa, faReminderDays, stats, topics]);
+— Study Matrix Academic Calendar Planner
+Localhost: http://localhost:3000`;
+  }, [recipientName, academicDates, activeMilestoneName, activeMilestoneDays, stats, topics]);
 
   const handleOpenMailApp = () => {
     const mailtoUrl = `mailto:${recipientEmail}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
     window.location.href = mailtoUrl;
     setIsEmailModalOpen(false);
-    setEmailToast(`Mail app opened with reminder for ${recipientEmail}!`);
+    setEmailToast(`Mail app opened with Academic Calendar reminder for ${recipientEmail}!`);
     setTimeout(() => setEmailToast(null), 5000);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0b0f19] text-slate-100 relative overflow-x-hidden">
+    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#2D3A47] relative overflow-x-hidden font-sans">
       
-      {/* Ambient Backdrop Glows */}
-      <div className="absolute top-[-15%] left-[-10%] w-[55%] h-[55%] rounded-full bg-indigo-900/20 blur-[130px] animate-float pointer-events-none" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-900/15 blur-[120px] animate-float-delayed pointer-events-none" />
+      {/* Studio Ghibli Study Sanctuary Background Backdrop - Vibrant translucent glass foundation */}
+      <div
+        className="fixed inset-0 bg-cover bg-center pointer-events-none transition-opacity duration-1000 opacity-90"
+        style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
+      />
+      {/* Subtle ambient tint layer for text readability while letting the rich sanctuary art shine through */}
+      <div className="fixed inset-0 bg-stone-900/10 backdrop-blur-[1px] pointer-events-none" />
+      <div className="fixed top-[-10%] left-[-8%] w-[65%] h-[65%] rounded-full bg-[#F7C8D3]/15 blur-[160px] animate-float pointer-events-none" />
+      <div className="fixed top-[45%] right-[-10%] w-[60%] h-[60%] rounded-full bg-[#A8B58A]/15 blur-[170px] animate-float-delayed pointer-events-none" />
+      <div className="fixed bottom-[-10%] left-[20%] w-[55%] h-[55%] rounded-full bg-[#FFF7E6]/40 blur-[150px] pointer-events-none" />
 
       {/* Top Navbar */}
       <Navbar
@@ -369,467 +482,774 @@ Localhost: http://localhost:3001`;
       />
 
       {/* Main Container */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 z-10">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 z-10">
         
-        {/* LEFT COLUMN: Stats, CHO Accountability, Exam Countdown (4 Cols) */}
-        <aside className="lg:col-span-4 space-y-6">
+        {/* Floating Focus Pomodoro Bar */}
+        <div className="w-full max-w-4xl mx-auto">
+          <FocusPomodoroBar />
+        </div>
+
+        {/* Bento Grid: Left Column (Stats & Milestones) + Right Column (Hero & Cards) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           
-          {/* Main Study Statistics Card (Accountable to Selected Course) */}
-          <div className="glass-panel glass-panel-hover rounded-2xl p-6 relative">
+          {/* LEFT COLUMN: Stats, Academic Calendar Milestones, CHO Handouts (4 Cols) */}
+          <aside className="lg:col-span-4 space-y-6">
             
-            {/* Header with Course Selector */}
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5 truncate">
-                <BarChart3 className="w-4 h-4 text-indigo-400 flex-shrink-0" />
-                <span className="truncate">
-                  {selectedCourse === 'all' ? 'All Syllabi Stats' : `${selectedCourse}`}
+            {/* Main Study Statistics Bento Widget */}
+            <div ref={statsRef} className="glass-panel glass-panel-hover rounded-[32px] p-6 relative">
+              
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <h3 className="text-xs font-bold tracking-wider text-[#82919F] uppercase flex items-center gap-1.5 truncate">
+                  <BarChart3 className="w-4 h-4 text-[#B46A72] flex-shrink-0" />
+                  <span className="truncate">
+                    {selectedCourse === 'all' ? 'All Syllabi Stats' : `${selectedCourse}`}
+                  </span>
+                </h3>
+                <span className="text-[#B46A72] font-mono text-[11px] font-bold flex-shrink-0">
+                  {stats.coveragePct}% Covered
                 </span>
-              </h3>
-              <span className="text-indigo-400 font-mono text-[11px] font-bold flex-shrink-0">
-                {stats.coveragePct}% Covered
-              </span>
+              </div>
+
+              {/* Course Filter Dropdown inside stats */}
+              {choBreakdown.length > 1 && (
+                <div className="mb-4">
+                  <select
+                    value={selectedCourse}
+                    onChange={(e) => setSelectedCourse(e.target.value)}
+                    className="w-full glass-block glass-block-hover border border-white/60 text-[#2D3A47] rounded-2xl px-3.5 py-2 text-xs font-semibold focus:outline-none focus:border-[#B46A72] cursor-pointer transition truncate shadow-xs"
+                  >
+                    <option value="all">📚 All Syllabi ({topics.length} topics)</option>
+                    {choBreakdown.map((g) => (
+                      <option key={g.course} value={g.course}>
+                        📘 {g.course} ({g.total} topics • {g.coveragePct}% reviewed)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
+              {/* Delicate Syllabus Coverage Progress Bar */}
+              <div className="space-y-1.5 mb-5">
+                <div className="w-full delicate-progress-track h-2.5">
+                  <div
+                    className="delicate-progress-bar h-2.5"
+                    style={{ width: `${stats.coveragePct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[10px] text-[#6E7C8A] pt-0.5">
+                  <span>{stats.reviewedCount} reviewed</span>
+                  <span>{stats.total} total syllabus topics</span>
+                </div>
+              </div>
+
+              {/* 4-Box Bento Metrics Grid - Translucent Glass UI Blocks */}
+              <div className="grid grid-cols-2 gap-3 mb-4">
+                <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
+                  <span className="block text-2xl font-serif font-extrabold text-[#2D3A47]">{stats.total}</span>
+                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Total Topics</span>
+                </div>
+
+                <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
+                  <span className="block text-2xl font-serif font-extrabold text-[#B46A72]">{stats.dueToday}</span>
+                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Due Today</span>
+                </div>
+
+                <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
+                  <span className="block text-2xl font-serif font-extrabold text-[#486b36]">{stats.mastered}</span>
+                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Mastered (L5+)</span>
+                </div>
+
+                <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
+                  <span className="block text-2xl font-serif font-extrabold text-[#2D3A47]">{stats.totalWeightage}m</span>
+                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Exam Weight</span>
+                </div>
+              </div>
+
+              {/* Retention Distribution Bar - Translucent Glass UI Block */}
+              <div className="glass-block rounded-2xl p-3.5 space-y-2 mb-3">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-[#82919F] block">
+                  SM-2 Knowledge Retention Distribution
+                </span>
+
+                <div className="w-full h-2 rounded-full overflow-hidden bg-[#2D3A47]/10 flex">
+                  <div
+                    style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.new / stats.total) * 100 : 0}%` }}
+                    className="bg-[#A9B7C6] transition-all duration-300"
+                    title={`New: ${stats.retentionBuckets.new}`}
+                  />
+                  <div
+                    style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.learning / stats.total) * 100 : 0}%` }}
+                    className="bg-[#F7C8D3] transition-all duration-300"
+                    title={`Learning: ${stats.retentionBuckets.learning}`}
+                  />
+                  <div
+                    style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.retaining / stats.total) * 100 : 0}%` }}
+                    className="bg-[#B46A72] transition-all duration-300"
+                    title={`Retaining: ${stats.retentionBuckets.retaining}`}
+                  />
+                  <div
+                    style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.mastered / stats.total) * 100 : 0}%` }}
+                    className="bg-[#A8B58A] transition-all duration-300"
+                    title={`Mastered: ${stats.retentionBuckets.mastered}`}
+                  />
+                </div>
+
+                <div className="grid grid-cols-4 gap-1 text-center text-[9px] pt-1 font-semibold">
+                  <div className="text-[#6E7C8A]">
+                    <span className="block text-xs font-bold text-[#2D3A47]">{stats.retentionBuckets.new}</span>
+                    <span>New</span>
+                  </div>
+                  <div className="text-[#B46A72]">
+                    <span className="block text-xs font-bold text-[#B46A72]">{stats.retentionBuckets.learning}</span>
+                    <span>Learning</span>
+                  </div>
+                  <div className="text-[#8A525A]">
+                    <span className="block text-xs font-bold text-[#8A525A]">{stats.retentionBuckets.retaining}</span>
+                    <span>Retaining</span>
+                  </div>
+                  <div className="text-[#486b36]">
+                    <span className="block text-xs font-bold text-[#486b36]">{stats.retentionBuckets.mastered}</span>
+                    <span>Mastered</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="glass-block rounded-2xl p-3 flex items-center justify-between text-xs">
+                <span className="text-[#6E7C8A] flex items-center gap-1.5">
+                  <Brain className="w-3.5 h-3.5 text-[#B46A72]" />
+                  Algorithm:
+                </span>
+                <span className="font-semibold text-[#2D3A47]">SuperMemo SM-2</span>
+              </div>
             </div>
 
-            {/* Course Filter Dropdown right inside the stats widget */}
-            {choBreakdown.length > 1 && (
-              <div className="mb-4">
-                <select
-                  value={selectedCourse}
-                  onChange={(e) => setSelectedCourse(e.target.value)}
-                  className="w-full bg-slate-900/80 border border-slate-750 text-indigo-300 rounded-xl px-3 py-1.5 text-xs font-semibold focus:outline-none focus:border-indigo-500 cursor-pointer transition truncate"
+            {/* Academic Calendar Exam Dates & Milestones Widget (Zero Green, Soft Lavender & Peach Pastels) */}
+            {/* Academic Calendar Exam Dates & Milestones Bento Widget */}
+            <div ref={calendarRef} className="glass-panel glass-panel-hover rounded-[32px] p-6 relative overflow-hidden">
+              
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-bold tracking-wider text-[#82919F] uppercase flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#B46A72]" />
+                  <span>Academic Calendar</span>
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowCalendarEdit(!showCalendarEdit)}
+                  className="text-[10px] px-2.5 py-0.5 rounded-full glass-block glass-block-hover text-[#B46A72] border border-white/40 font-semibold flex items-center gap-1 transition shadow-xs"
                 >
-                  <option value="all">📚 All Imported Syllabi ({topics.length} topics)</option>
-                  {choBreakdown.map((g) => (
-                    <option key={g.course} value={g.course}>
-                      📘 {g.course} ({g.total} topics • {g.coveragePct}% reviewed)
-                    </option>
-                  ))}
-                </select>
+                  <SlidersHorizontal className="w-3 h-3" />
+                  <span>{showCalendarEdit ? 'Hide Edit' : 'Edit Dates'}</span>
+                </button>
+              </div>
+
+              {/* Academic Mini Calendar - Sleek Frosted Glass Card with Warm Accents */}
+              <div className="glass-block rounded-2xl p-3.5 shadow-xs mb-3.5">
+                <div className="flex items-center justify-between mb-2.5 px-0.5">
+                  <span className="font-bold text-xs tracking-wider text-[#2D3A47]">
+                    {miniCalendar.monthName} {miniCalendar.year}
+                  </span>
+                  <span className="text-[11px] text-[#B46A72] font-semibold px-2 py-0.5 rounded-full bg-[#F7C8D3]/30 border border-[#B46A72]/20">
+                    Term 2026
+                  </span>
+                </div>
+
+                {/* Days of Week Header */}
+                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#82919F] mb-1">
+                  <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+                </div>
+
+                {/* 30/31 Days Grid */}
+                <div className="grid grid-cols-7 gap-1 text-center text-[10px]">
+                  {miniCalendar.cells.map((d, i) => {
+                    if (!d) return <div key={i} className="h-6" />;
+                    const isToday = d === miniCalendar.todayDate;
+                    return (
+                      <div
+                        key={i}
+                        className={`h-6 flex items-center justify-center rounded-lg transition ${
+                          isToday
+                            ? 'bg-[#B46A72] text-[#FFF7E6] font-extrabold shadow-sm scale-105'
+                            : 'text-[#6E7C8A] hover:bg-white/20'
+                        }`}
+                      >
+                        {d}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* 3 Live Milestone Countdown Cards (Translucent Glass UI Blocks) */}
+              <div className="grid grid-cols-3 gap-2 mb-3.5">
+                <button
+                  type="button"
+                  onClick={() => updateAcademicDate('selectedMilestone', 'fa')}
+                  className={`p-2.5 rounded-2xl border text-center transition ${
+                    academicDates.selectedMilestone === 'fa'
+                      ? 'bg-[#B46A72]/20 border-[#B46A72] shadow-xs backdrop-blur-md'
+                      : 'glass-block glass-block-hover hover:border-[#B46A72]/40'
+                  }`}
+                >
+                  <span className="block text-[10px] font-bold text-[#82919F] uppercase truncate">FA / Quiz</span>
+                  <span className="block text-lg font-serif font-extrabold text-[#B46A72]">{daysUntilFa}d</span>
+                  <span className="text-[9px] text-[#6E7C8A] block">remaining</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => updateAcademicDate('selectedMilestone', 'midsem')}
+                  className={`p-2.5 rounded-2xl border text-center transition ${
+                    academicDates.selectedMilestone === 'midsem'
+                      ? 'bg-[#A8B58A]/30 border-[#A8B58A] shadow-xs backdrop-blur-md'
+                      : 'glass-block glass-block-hover hover:border-[#A8B58A]/50'
+                  }`}
+                >
+                  <span className="block text-[10px] font-bold text-[#82919F] uppercase truncate">Midsem</span>
+                  <span className="block text-lg font-serif font-extrabold text-[#486b36]">{daysUntilMidsem}d</span>
+                  <span className="text-[9px] text-[#6E7C8A] block">remaining</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => updateAcademicDate('selectedMilestone', 'compre')}
+                  className={`p-2.5 rounded-2xl border text-center transition ${
+                    academicDates.selectedMilestone === 'compre'
+                      ? 'bg-[#2D3A47]/20 border-[#2D3A47] shadow-xs backdrop-blur-md'
+                      : 'glass-block glass-block-hover hover:border-[#2D3A47]/40'
+                  }`}
+                >
+                  <span className="block text-[10px] font-bold text-[#82919F] uppercase truncate">Compre</span>
+                  <span className="block text-lg font-serif font-extrabold text-[#2D3A47]">{daysUntilCompre}d</span>
+                  <span className="text-[9px] text-[#6E7C8A] block">remaining</span>
+                </button>
+              </div>
+
+              {/* Quick Action Links */}
+              <div className="grid grid-cols-2 gap-2 pt-1 border-t border-[#2D3A47]/10">
+                <button
+                  type="button"
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="px-3 py-1.5 rounded-xl glass-block glass-block-hover text-[#2D3A47] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition border border-white/40 shadow-xs"
+                >
+                  <Clock className="w-3.5 h-3.5 text-[#B46A72]" /> Focus Timer
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setIsEmailModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl glass-block glass-block-hover text-[#B46A72] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition border border-white/40 shadow-xs"
+                >
+                  <Mail className="w-3.5 h-3.5 text-[#B46A72]" /> Email Plan
+                </button>
+              </div>
+
+              {/* Editable Calendar Inputs (Expandable on demand) */}
+              {showCalendarEdit && (
+                <div className="space-y-3 mb-4 p-3.5 glass-block rounded-2xl border border-white/40 animate-in fade-in duration-200 shadow-xs">
+                  <div>
+                    <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                      FA / Quiz Date
+                    </label>
+                    <input
+                      type="date"
+                      value={academicDates.fa}
+                      onChange={(e) => updateAcademicDate('fa', e.target.value)}
+                      className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                        Midsem Date
+                      </label>
+                      <input
+                        type="date"
+                        value={academicDates.midsem}
+                        onChange={(e) => updateAcademicDate('midsem', e.target.value)}
+                        className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                        Compre Date
+                      </label>
+                      <input
+                        type="date"
+                        value={academicDates.compre}
+                        onChange={(e) => updateAcademicDate('compre', e.target.value)}
+                        className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                      Early Reminder Offset (Days)
+                    </label>
+                    <input
+                      type="number"
+                      min="1"
+                      max="30"
+                      value={academicDates.reminderDays}
+                      onChange={(e) => updateAcademicDate('reminderDays', e.target.value)}
+                      className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] transition"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Pill-Shaped Trigger Email Modal Button */}
+              <button
+                onClick={() => setIsEmailModalOpen(true)}
+                className="w-full pill-btn-primary py-2.5 text-xs flex items-center justify-center gap-2 mt-3"
+              >
+                <Mail className="w-3.5 h-3.5 text-[#FFF7E6]" />
+                Preview & Send {activeMilestoneName.split(' ')[0]} Reminder
+              </button>
+            </div>
+
+            {/* Course Handout (CHO) Syllabus Accountability List */}
+            {choBreakdown.length > 0 && (
+              <div className="glass-panel glass-panel-hover rounded-[32px] p-6 relative">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-bold tracking-wider text-[#82919F] uppercase flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#B46A72]" />
+                    CHO Handout Accountability
+                  </h3>
+                  {selectedCourse !== 'all' && (
+                    <button
+                      onClick={() => setSelectedCourse('all')}
+                      className="text-[10px] text-[#B46A72] hover:underline font-semibold"
+                    >
+                      View All
+                    </button>
+                  )}
+                </div>
+
+                <p className="text-[11px] text-[#6E7C8A] mb-3 leading-relaxed">
+                  Filter your syllabus cards and review metrics by course handout:
+                </p>
+
+                <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                  {choBreakdown.map((g) => {
+                    const isSelected = selectedCourse === g.course;
+                    return (
+                      <div
+                        key={g.course}
+                        onClick={() => setSelectedCourse(isSelected ? 'all' : g.course)}
+                        className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-[#F7C8D3]/35 border-[#B46A72]/50 shadow-xs backdrop-blur-md'
+                            : 'glass-block glass-block-hover hover:border-[#B46A72]/40'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-xs font-bold mb-1">
+                          <span className="font-editorial text-sm text-[#2D3A47] truncate max-w-[170px]" title={g.course}>
+                            {g.course}
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[#B46A72] font-mono text-[11px]">
+                              {g.coveragePct}%
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setCourseToDelete(g);
+                              }}
+                              title={`Delete all ${g.total} topics in "${g.course}"`}
+                              className="text-[#82919F] hover:text-[#B46A72] p-1 rounded-full hover:bg-white/50 transition"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="w-full bg-[#2D3A47]/10 rounded-full h-1.5 overflow-hidden mb-1.5">
+                          <div
+                            className="bg-gradient-to-r from-[#B46A72] to-[#A8B58A] h-1.5 rounded-full"
+                            style={{ width: `${g.coveragePct}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between text-[10px] text-[#6E7C8A]">
+                          <span>{g.reviewed} of {g.total} reviewed</span>
+                          <span className="text-[#B46A72] font-semibold">{g.dueToday} due</span>
+                          <span className="text-[#486b36] font-semibold">{g.totalMarks}m</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             )}
 
-            {/* Syllabus Coverage Progress Bar */}
-            <div className="space-y-1 mb-5">
-              <div className="w-full bg-slate-950 rounded-full h-2.5 overflow-hidden border border-slate-800">
-                <div
-                  className="bg-gradient-to-r from-indigo-500 via-indigo-600 to-purple-500 h-2.5 rounded-full transition-all duration-500"
-                  style={{ width: `${stats.coveragePct}%` }}
-                />
-              </div>
-              <div className="flex justify-between text-[10px] text-slate-400 pt-1">
-                <span>{stats.reviewedCount} reviewed</span>
-                <span>{stats.total} total syllabus topics</span>
-              </div>
-            </div>
+          </aside>
 
-            {/* 4-Box Key Metrics Grid */}
-            <div className="grid grid-cols-2 gap-3 mb-4">
-              <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">
-                <span className="block text-2xl font-extrabold text-white">{stats.total}</span>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Total Topics</span>
-              </div>
+          {/* RIGHT COLUMN: Soft UI Hero, Feed & Sequence Mode (8 Cols) */}
+          <div className="lg:col-span-8 space-y-6">
+            
+            {/* Modern High-Fidelity Study Cafe Hero Showcase (Inspired by I Miss My Cafe + Ghibli) */}
+            <div className="glass-panel rounded-[36px] p-6 sm:p-8 relative overflow-hidden shadow-xl border border-white/90">
+              <div
+                className="absolute inset-0 bg-cover bg-center opacity-55 mix-blend-multiply pointer-events-none"
+                style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
+              />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/90 via-white/80 to-transparent pointer-events-none" />
 
-              <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">
-                <span className="block text-2xl font-extrabold text-rose-400">{stats.dueToday}</span>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Due Today</span>
-              </div>
-
-              <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">
-                <span className="block text-2xl font-extrabold text-emerald-400">{stats.mastered}</span>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Mastered (L5+)</span>
-              </div>
-
-              <div className="bg-slate-900/60 border border-slate-800/80 rounded-xl p-3 text-center">
-                <span className="block text-2xl font-extrabold text-indigo-300">{stats.totalWeightage}m</span>
-                <span className="text-[10px] text-slate-400 uppercase font-semibold">Exam Weight</span>
-              </div>
-            </div>
-
-            {/* Individual Retention Stages Distribution (Accountability Breakdown) */}
-            <div className="bg-slate-950/70 border border-slate-850 rounded-xl p-3 space-y-2 mb-3">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                SM-2 Knowledge Retention Distribution
-              </span>
-
-              {/* Stacked multi-color distribution bar */}
-              <div className="w-full h-2 rounded-full overflow-hidden bg-slate-900 flex">
-                <div
-                  style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.new / stats.total) * 100 : 0}%` }}
-                  className="bg-slate-700 transition-all duration-300"
-                  title={`New: ${stats.retentionBuckets.new}`}
-                />
-                <div
-                  style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.learning / stats.total) * 100 : 0}%` }}
-                  className="bg-amber-400 transition-all duration-300"
-                  title={`Learning: ${stats.retentionBuckets.learning}`}
-                />
-                <div
-                  style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.retaining / stats.total) * 100 : 0}%` }}
-                  className="bg-indigo-400 transition-all duration-300"
-                  title={`Retaining: ${stats.retentionBuckets.retaining}`}
-                />
-                <div
-                  style={{ width: `${stats.total > 0 ? (stats.retentionBuckets.mastered / stats.total) * 100 : 0}%` }}
-                  className="bg-emerald-400 transition-all duration-300"
-                  title={`Mastered: ${stats.retentionBuckets.mastered}`}
-                />
-              </div>
-
-              {/* Legend with exact topic counts */}
-              <div className="grid grid-cols-4 gap-1 text-center text-[9px] pt-1 font-semibold">
-                <div className="text-slate-400">
-                  <span className="block text-xs font-bold text-slate-300">{stats.retentionBuckets.new}</span>
-                  <span>New</span>
+              <div className="relative z-10 max-w-xl space-y-3.5">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-block border border-white/60 text-[#2D3A47] text-xs font-semibold backdrop-blur-md">
+                  <Coffee className="w-3.5 h-3.5 text-[#B46A72]" />
+                  <span>Take a seat, sip your coffee, and stay awhile.</span>
                 </div>
-                <div className="text-amber-400">
-                  <span className="block text-xs font-bold text-amber-300">{stats.retentionBuckets.learning}</span>
-                  <span>Learning</span>
-                </div>
-                <div className="text-indigo-400">
-                  <span className="block text-xs font-bold text-indigo-300">{stats.retentionBuckets.retaining}</span>
-                  <span>Retaining</span>
-                </div>
-                <div className="text-emerald-400">
-                  <span className="block text-xs font-bold text-emerald-300">{stats.retentionBuckets.mastered}</span>
-                  <span>Mastered</span>
-                </div>
-              </div>
-            </div>
 
-            <div className="bg-slate-900/40 border border-slate-800/60 rounded-xl p-3 flex items-center justify-between text-xs">
-              <span className="text-slate-400 flex items-center gap-1.5">
-                <Brain className="w-3.5 h-3.5 text-indigo-400" />
-                Algorithm:
-              </span>
-              <span className="font-semibold text-slate-200">SuperMemo SM-2</span>
-            </div>
-          </div>
+                <h2 className="font-editorial text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-[#2D3A47] leading-tight">
+                  Your Spaced Repetition Study Sanctuary
+                </h2>
 
-          {/* Course Handout (CHO) Progress Accountability Card */}
-          {choBreakdown.length > 0 && (
-            <div className="glass-panel glass-panel-hover rounded-2xl p-6 relative">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-indigo-400" />
-                  CHO Handout Accountability
-                </h3>
-                {selectedCourse !== 'all' && (
+                <p className="text-xs sm:text-sm text-[#6E7C8A] leading-relaxed">
+                  Master your syllabus with SuperMemo SM-2 repetition, official university exam milestone countdowns, and topic active recall quizzes.
+                </p>
+
+                {/* Pill-Shaped Hero Action Buttons */}
+                <div className="flex items-center gap-3 pt-1 flex-wrap">
+                  {dueTodayTopics.length > 0 ? (
+                    <button
+                      onClick={() => {
+                        setSelectedFilter('due');
+                        if (queueRef.current) queueRef.current.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="pill-btn-primary px-5 py-2.5 text-xs flex items-center gap-2 shadow-md"
+                    >
+                      <Clock className="w-4 h-4 text-[#FFF7E6]" />
+                      <span>Review Due Today ({dueTodayTopics.length})</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  ) : (
+                    <button
+                      onClick={() => setIsUploadOpen(true)}
+                      className="pill-btn-primary px-5 py-2.5 text-xs flex items-center gap-2 shadow-md"
+                    >
+                      <FileUp className="w-4 h-4 text-[#FFF7E6]" />
+                      <span>Import Course Handout</span>
+                    </button>
+                  )}
+
                   <button
-                    onClick={() => setSelectedCourse('all')}
-                    className="text-[10px] text-indigo-400 hover:text-indigo-300 font-semibold"
+                    onClick={() => {
+                      if (calendarRef.current) calendarRef.current.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="pill-btn-secondary px-4 py-2.5 text-xs flex items-center gap-1.5"
                   >
-                    View All
+                    <Calendar className="w-3.5 h-3.5 text-[#486b36]" />
+                    <span>{activeMilestoneName.split(' ')[0]} in {activeMilestoneDays}d</span>
                   </button>
-                )}
+                </div>
               </div>
+            </div>
 
-              <p className="text-[11px] text-slate-400 mb-3 leading-relaxed">
-                Click any Course Handout to focus your study queue and review stats:
-              </p>
+            {/* Due Today Banner */}
+            {dueTodayTopics.length > 0 && (
+              <div className="glass-panel rounded-[28px] p-5 shadow-lg relative overflow-hidden border border-[#B46A72]/30">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-11 h-11 rounded-2xl bg-[#B46A72]/15 border border-[#B46A72]/30 text-[#B46A72] flex items-center justify-center font-bold">
+                      <Clock className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-editorial text-base font-bold text-[#2D3A47] leading-tight">
+                        {dueTodayTopics.length} Review{dueTodayTopics.length > 1 ? 's' : ''} Due Today!
+                      </h4>
+                      <p className="text-xs text-[#6E7C8A]">
+                        SuperMemo SM-2 algorithm scheduled these topics to consolidate your long-term memory.
+                      </p>
+                    </div>
+                  </div>
 
-              <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-                {choBreakdown.map((g) => {
-                  const isSelected = selectedCourse === g.course;
-                  return (
-                    <div
-                      key={g.course}
-                      onClick={() => setSelectedCourse(isSelected ? 'all' : g.course)}
-                      className={`p-3 rounded-xl border transition-all cursor-pointer ${
-                        isSelected
-                          ? 'bg-indigo-950/60 border-indigo-500/60 shadow-md shadow-indigo-500/10'
-                          : 'bg-slate-900/60 border-slate-800/80 hover:bg-slate-850 hover:border-slate-700'
+                  <button
+                    onClick={() => setSelectedFilter('due')}
+                    className="pill-btn-primary px-4 py-2 text-xs self-start sm:self-auto"
+                  >
+                    View Due Deck
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Active Course Filter Pill Banner */}
+            {selectedCourse !== 'all' && (
+              <div className="glass-panel rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-[#2D3A47] border border-[#2D3A47]/10">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-[#B46A72]" />
+                  <span>
+                    Filtering by CHO Handout: <strong className="text-[#2D3A47]">{selectedCourse}</strong> ({filteredTopics.length} topics)
+                  </span>
+                </div>
+                <button
+                  onClick={() => setSelectedCourse('all')}
+                  className="text-xs font-semibold text-[#B46A72] hover:underline flex items-center gap-1 transition"
+                >
+                  Clear Filter <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+
+            {/* Square Cards Toolbar: Search, Filters, Sequence Mode Toggle & Bulk Select */}
+            <div ref={queueRef} className="glass-panel rounded-[32px] p-4 shadow-lg">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-[#82919F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search topics, modules, or courses..."
+                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-4 py-2 text-xs text-[#2D3A47] placeholder-[#82919F]/70 focus:outline-none focus:border-[#B46A72] transition"
+                  />
+                </div>
+
+                {/* Filter Pills, Sequence Mode Toggle & Bulk Select */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  
+                  {/* Status Filter Pills */}
+                  <div className="flex items-center gap-1 glass-block p-1 rounded-full border border-white/60">
+                    {[
+                      { id: 'all', label: 'All' },
+                      { id: 'due', label: `Due (${stats.dueToday})` },
+                      { id: 'mastered', label: `Mastered (${stats.mastered})` },
+                      { id: 'new', label: 'New' }
+                    ].map((pill) => (
+                      <button
+                        key={pill.id}
+                        onClick={() => setSelectedFilter(pill.id)}
+                        className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
+                          selectedFilter === pill.id
+                            ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
+                            : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* View Mode Toggle: Grid vs Sequence */}
+                  <div className="flex items-center rounded-full glass-block border border-white/60 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setCardViewMode('grid')}
+                      title="Grid View (All Square Cards)"
+                      className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                        cardViewMode === 'grid'
+                          ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
+                          : 'text-[#6E7C8A] hover:text-[#2D3A47]'
                       }`}
                     >
-                      <div className="flex items-center justify-between text-xs font-bold mb-1">
-                        <span className="text-slate-200 truncate max-w-[170px]" title={g.course}>
-                          {g.course}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-indigo-400 font-mono text-[11px]">
-                            {g.coveragePct}%
-                          </span>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setCourseToDelete(g);
-                            }}
-                            title={`Delete all ${g.total} topics in "${g.course}"`}
-                            className="text-slate-500 hover:text-rose-400 p-1 rounded-lg hover:bg-slate-800 transition"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Mini progress line */}
-                      <div className="w-full bg-slate-950 rounded-full h-1.5 overflow-hidden mb-1.5">
-                        <div
-                          className="bg-gradient-to-r from-indigo-500 to-purple-500 h-1.5 rounded-full"
-                          style={{ width: `${g.coveragePct}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-[10px] text-slate-400">
-                        <span>{g.reviewed} of {g.total} reviewed</span>
-                        <span className="text-rose-400 font-semibold">{g.dueToday} due</span>
-                        <span className="text-indigo-300 font-semibold">{g.totalMarks}m</span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Exam Countdown Card */}
-          <div className="glass-panel glass-panel-hover rounded-2xl p-6 relative overflow-hidden">
-            <div className="absolute -right-4 -bottom-4 text-slate-800/20 text-7xl font-black select-none pointer-events-none">
-              DAYS
-            </div>
-
-            <h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase mb-3 flex items-center gap-2">
-              <Calendar className="w-3.5 h-3.5 text-indigo-400" />
-              Exam Countdown
-            </h3>
-
-            <div className="flex items-baseline gap-2 mb-4">
-              <span className="text-4xl font-extrabold text-indigo-400">{daysUntilExam}</span>
-              <span className="text-slate-400 text-sm">days remaining</span>
-            </div>
-
-            <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                Set Exam Date
-              </label>
-              <input
-                type="date"
-                value={examDate}
-                onChange={(e) => handleExamDateChange(e.target.value)}
-                className="w-full bg-slate-950/70 border border-slate-800 hover:border-slate-700 rounded-xl px-3 py-2 text-xs text-indigo-300 focus:outline-none focus:border-indigo-500 cursor-pointer transition"
-              />
-            </div>
-          </div>
-
-          {/* FA Study Reminders & Email Generator Card */}
-          <div className="glass-panel glass-panel-hover rounded-2xl p-6 relative overflow-hidden">
-            <div className="absolute -right-4 -bottom-4 text-slate-800/20 text-7xl font-black select-none pointer-events-none">
-              MAIL
-            </div>
-
-            <h3 className="text-xs font-bold tracking-wider text-slate-400 uppercase mb-2 flex items-center gap-2">
-              <Mail className="w-3.5 h-3.5 text-emerald-400" />
-              FA Study Reminders
-            </h3>
-
-            <p className="text-xs text-slate-400 leading-relaxed mb-4">
-              Configure your Formative Assessment (FA) date and trigger reminders directly to <strong className="text-emerald-400">{recipientEmail}</strong>.
-            </p>
-
-            <div className="space-y-3 mb-4">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Set FA Date
-                </label>
-                <input
-                  type="date"
-                  value={faDate}
-                  onChange={(e) => handleFaDateChange(e.target.value)}
-                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 cursor-pointer transition"
-                />
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  Remind Early (Days)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={faReminderDays}
-                  onChange={(e) => handleFaReminderDaysChange(e.target.value)}
-                  className="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-xs text-emerald-300 focus:outline-none focus:border-emerald-500 transition"
-                />
-              </div>
-            </div>
-
-            <button
-              onClick={() => setIsEmailModalOpen(true)}
-              className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-semibold rounded-xl py-2.5 text-xs shadow-md shadow-emerald-500/20 transition flex items-center justify-center gap-2"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              Preview & Send FA Reminder
-            </button>
-          </div>
-
-        </aside>
-
-        {/* RIGHT COLUMN: Priority Matrix & Due Deck (8 Cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          
-          {/* Due Today Banner (if pending reviews) */}
-          {dueTodayTopics.length > 0 && (
-            <div className="bg-gradient-to-r from-indigo-950/70 via-purple-950/50 to-slate-900/80 border border-indigo-500/30 rounded-2xl p-5 shadow-lg relative overflow-hidden">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-rose-500/20 border border-rose-500/30 text-rose-400 flex items-center justify-center font-bold">
-                    <Clock className="w-5 h-5" />
+                      <LayoutGrid className="w-3.5 h-3.5" />
+                      <span>Grid</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCardViewMode('sequence')}
+                      title="Sequence Mode (Step through square cards by Subject)"
+                      className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                        cardViewMode === 'sequence'
+                          ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
+                          : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                      }`}
+                    >
+                      <ListOrdered className="w-3.5 h-3.5" />
+                      <span>Sequence</span>
+                    </button>
                   </div>
-                  <div>
-                    <h4 className="text-base font-bold text-white leading-tight">
-                      {dueTodayTopics.length} Review{dueTodayTopics.length > 1 ? 's' : ''} Due Today!
-                    </h4>
-                    <p className="text-xs text-slate-300">
-                      SuperMemo SM-2 has flagged these topics to prevent memory decay.
-                    </p>
+
+                  {/* Bulk Selection Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectionMode(!selectionMode);
+                      if (selectionMode) setSelectedTopicIds([]);
+                    }}
+                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${
+                      selectionMode
+                        ? 'bg-[#F7C8D3]/40 text-[#B46A72] border border-[#B46A72]/40 shadow-xs'
+                        : 'pill-btn-secondary text-[#2D3A47]'
+                    }`}
+                    title={selectionMode ? 'Exit selection mode' : 'Select multiple topics to delete'}
+                  >
+                    <CheckSquare className="w-3.5 h-3.5 text-[#B46A72]" />
+                    <span>{selectionMode ? 'Done' : 'Select'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Content Area */}
+            {loading ? (
+              <div className="py-24 text-center space-y-3">
+                <Loader2 className="w-8 h-8 text-[#B46A72] animate-spin mx-auto" />
+                <p className="text-xs text-[#6E7C8A]">Loading your syllabus queue...</p>
+              </div>
+            ) : cardViewMode === 'sequence' ? (
+              /* Sequence Mode View: SEPARATE SEQUENCE FOR EACH SUBJECT (BEE, DNN, etc.) */
+              <div className="space-y-4">
+                
+                {/* Subject Selector Tabs for Independent Sequences */}
+                <div className="glass-panel p-4 sm:p-5 rounded-2xl space-y-3 border border-white/90">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#B46A72] flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#B46A72]" />
+                      Subject Sequence (Separate per Subject)
+                    </span>
+                    <span className="text-xs text-[#2D3A47] font-semibold">
+                      {availableCourses.length} Subject{availableCourses.length > 1 ? 's' : ''} Configured
+                    </span>
+                  </div>
+
+                  {/* Subject Selector Pills (e.g. BEE, DNN, Database Systems) */}
+                  <div className="flex items-center gap-2 overflow-x-auto pb-1 pt-0.5">
+                    {availableCourses.map((cName) => {
+                      const count = topics.filter((t) => (t.course || 'General Course') === cName).length;
+                      const isCurrent = cName === currentSequenceSubject;
+                      const cIdx = courseSequenceIndexes[cName] || 0;
+                      return (
+                        <button
+                          key={cName}
+                          type="button"
+                          onClick={() => handleSelectSequenceSubject(cName)}
+                          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition flex items-center gap-2 ${
+                            isCurrent
+                              ? 'pill-btn-primary shadow-sm text-white'
+                              : 'glass-block glass-block-hover text-[#2D3A47] border border-white/40 shadow-xs'
+                          }`}
+                        >
+                          <span className="truncate max-w-[200px]">{cName}</span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            isCurrent ? 'bg-white/20 text-white' : 'glass-block text-[#B46A72]'
+                          }`}>
+                            {Math.min(cIdx + 1, count)}/{count}
+                          </span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
-                <button
-                  onClick={() => setSelectedFilter('due')}
-                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-md transition self-start sm:self-auto"
-                >
-                  View Due Deck
-                </button>
+                {/* Subject Sequence Stepper Bar */}
+                <div className="glass-panel p-3 sm:p-3.5 rounded-xl flex items-center justify-between shadow-xs border border-white/45">
+                  <div className="flex items-center gap-2">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/30 text-[#B46A72] font-bold text-xs border border-[#B46A72]/20 shadow-xs">
+                      Topic {clampedSubjectIndex + 1} of {subjectSequenceTopics.length}
+                    </span>
+                    <span className="text-xs font-semibold text-[#2D3A47] hidden sm:inline">
+                      in <strong className="text-[#B46A72]">{currentSequenceSubject}</strong> Sequence
+                    </span>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      disabled={clampedSubjectIndex === 0}
+                      onClick={handlePrevInSubjectSequence}
+                      className="pill-btn-secondary px-3.5 py-1 text-xs font-semibold disabled:opacity-40 flex items-center gap-1"
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>Prev</span>
+                    </button>
+
+                    <button
+                      disabled={clampedSubjectIndex >= subjectSequenceTopics.length - 1}
+                      onClick={handleNextInSubjectSequence}
+                      className="pill-btn-primary px-3.5 py-1 text-xs font-semibold text-white disabled:opacity-40 flex items-center gap-1 shadow-xs"
+                    >
+                      <span>Next</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* The Active Focused Square Topic Card in this Subject's Sequence */}
+                {subjectSequenceTopics.length === 0 ? (
+                  <div className="glass-panel rounded-3xl p-10 text-center space-y-3">
+                    <BookOpen className="w-8 h-8 text-[#B46A72] mx-auto" />
+                    <p className="text-xs text-[#6E7C8A]">
+                      No topics currently queued for <strong className="text-[#2D3A47] font-semibold">{currentSequenceSubject}</strong>.
+                    </p>
+                  </div>
+                ) : subjectSequenceTopics[clampedSubjectIndex] ? (
+                  <div className="max-w-xl mx-auto">
+                    <TopicCard
+                      topic={subjectSequenceTopics[clampedSubjectIndex]}
+                      selectionMode={selectionMode}
+                      isSelected={selectedTopicIds.includes(subjectSequenceTopics[clampedSubjectIndex]._id)}
+                      onToggleSelect={handleToggleSelectTopic}
+                      onReview={(t) => setReviewingTopic(t)}
+                      onOpenTutor={(t) => setTutorTopic(t)}
+                      onDifficultyChange={handleDifficultyChange}
+                      onDelete={handleDeleteTopic}
+                    />
+                  </div>
+                ) : null}
+
               </div>
-            </div>
-          )}
-
-          {/* Active Course Filter Alert Banner (if a CHO is selected) */}
-          {selectedCourse !== 'all' && (
-            <div className="bg-indigo-950/40 border border-indigo-500/30 rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-indigo-200">
-              <div className="flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-indigo-400" />
-                <span>
-                  Filtering by CHO Handout: <strong className="text-white">{selectedCourse}</strong> ({filteredTopics.length} topics)
-                </span>
+            ) : filteredTopics.length === 0 ? (
+              <div className="glass-panel rounded-[32px] p-12 text-center space-y-4 border-dashed border-[#2D3A47]/15">
+                <div className="w-14 h-14 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] mx-auto flex items-center justify-center shadow-xs">
+                  <BookOpen className="w-7 h-7" />
+                </div>
+                <div>
+                  <h4 className="font-editorial text-lg font-bold text-[#2D3A47]">Your Study Queue is Empty</h4>
+                  <p className="text-xs text-[#6E7C8A] max-w-sm mx-auto mt-1">
+                    {selectedCourse !== 'all'
+                      ? `No topics found in "${selectedCourse}". Try switching courses or clearing filters.`
+                      : 'Import a course handout PDF or add custom topics to schedule them based on your priority score.'}
+                  </p>
+                </div>
+                <div className="flex items-center justify-center gap-3 pt-2">
+                  <button
+                    onClick={() => setIsUploadOpen(true)}
+                    className="pill-btn-primary px-5 py-2.5 text-xs flex items-center gap-1.5 text-white shadow-md"
+                  >
+                    <FileUp className="w-4 h-4" />
+                    Import Handout PDF
+                  </button>
+                  <button
+                    onClick={() => setIsAddOpen(true)}
+                    className="pill-btn-secondary px-5 py-2.5 text-xs flex items-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4 text-[#B46A72]" />
+                    Add Custom Topic
+                  </button>
+                </div>
               </div>
-              <button
-                onClick={() => setSelectedCourse('all')}
-                className="text-xs font-semibold text-indigo-300 hover:text-white flex items-center gap-1 transition"
-              >
-                Clear Filter <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
-
-          {/* Queue Header & Filters */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900/40 border border-slate-800/60 rounded-2xl p-4">
-            
-            {/* Search Bar */}
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search topics, modules, or courses..."
-                className="w-full bg-slate-950/80 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 transition"
-              />
-            </div>
-
-            {/* Filter Pills & Bulk Select Toggle */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'due', label: `Due (${stats.dueToday})` },
-                { id: 'mastered', label: `Mastered (${stats.mastered})` },
-                { id: 'new', label: 'New' }
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  onClick={() => setSelectedFilter(pill.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${
-                    selectedFilter === pill.id
-                      ? 'bg-indigo-600 text-white shadow-sm'
-                      : 'bg-slate-850 hover:bg-slate-800 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-
-              {/* Bulk Selection Toggle */}
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectionMode(!selectionMode);
-                  if (selectionMode) setSelectedTopicIds([]);
-                }}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 ${
-                  selectionMode
-                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 shadow-sm'
-                    : 'bg-slate-850 hover:bg-slate-800 text-slate-300 border border-slate-700/50'
-                }`}
-                title={selectionMode ? 'Exit selection mode' : 'Select multiple topics to delete'}
-              >
-                <CheckSquare className="w-3.5 h-3.5 text-indigo-400" />
-                <span>{selectionMode ? 'Done Selecting' : 'Bulk Select'}</span>
-              </button>
-            </div>
+            ) : (
+              /* Grid Mode View: Display all square cards */
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {filteredTopics.map((topic) => (
+                  <TopicCard
+                    key={topic._id}
+                    topic={topic}
+                    selectionMode={selectionMode}
+                    isSelected={selectedTopicIds.includes(topic._id)}
+                    onToggleSelect={handleToggleSelectTopic}
+                    onReview={(t) => setReviewingTopic(t)}
+                    onOpenTutor={(t) => setTutorTopic(t)}
+                    onDifficultyChange={handleDifficultyChange}
+                    onDelete={handleDeleteTopic}
+                  />
+                ))}
+              </div>
+            )}
 
           </div>
-
-          {/* Priority Queue Topics List */}
-          {loading ? (
-            <div className="py-24 text-center space-y-3">
-              <Loader2 className="w-8 h-8 text-indigo-500 animate-spin mx-auto" />
-              <p className="text-xs text-slate-400">Loading your study queue...</p>
-            </div>
-          ) : filteredTopics.length === 0 ? (
-            <div className="glass-panel rounded-2xl p-12 text-center space-y-4 border-dashed">
-              <div className="w-14 h-14 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-400 mx-auto flex items-center justify-center">
-                <BookOpen className="w-7 h-7" />
-              </div>
-              <div>
-                <h4 className="text-base font-bold text-white">Your Study Queue is Empty</h4>
-                <p className="text-xs text-slate-400 max-w-sm mx-auto mt-1">
-                  {selectedCourse !== 'all'
-                    ? `No topics found in "${selectedCourse}". Try switching courses or clearing filters.`
-                    : 'Import a course handout PDF or add custom topics to schedule them based on your priority score.'}
-                </p>
-              </div>
-              <div className="flex items-center justify-center gap-3 pt-2">
-                <button
-                  onClick={() => setIsUploadOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 text-white text-xs font-semibold shadow-md transition flex items-center gap-1.5"
-                >
-                  <FileUp className="w-4 h-4" />
-                  Import Handout PDF
-                </button>
-                <button
-                  onClick={() => setIsAddOpen(true)}
-                  className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-750 text-slate-200 border border-slate-700/60 text-xs font-semibold transition flex items-center gap-1.5"
-                >
-                  <Plus className="w-4 h-4 text-indigo-400" />
-                  Add Custom Topic
-                </button>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {filteredTopics.map((topic) => (
-                <TopicCard
-                  key={topic._id}
-                  topic={topic}
-                  selectionMode={selectionMode}
-                  isSelected={selectedTopicIds.includes(topic._id)}
-                  onToggleSelect={handleToggleSelectTopic}
-                  onReview={(t) => setReviewingTopic(t)}
-                  onOpenTutor={(t) => setTutorTopic(t)}
-                  onDifficultyChange={handleDifficultyChange}
-                  onDelete={handleDeleteTopic}
-                />
-              ))}
-            </div>
-          )}
 
         </div>
 
       </main>
 
-      {/* Review Modal */}
+      {/* Review Modal: Multi-Question Active Recall Quiz */}
       {reviewingTopic && (
         <ReviewModal
           topic={reviewingTopic}
@@ -864,7 +1284,7 @@ Localhost: http://localhost:3001`;
         />
       )}
 
-      {/* Local AI Tutor Slide-out Drawer */}
+      {/* Local AI Tutor Drawer */}
       {tutorTopic && (
         <LocalTutorDrawer
           topic={tutorTopic}
@@ -874,53 +1294,52 @@ Localhost: http://localhost:3001`;
         />
       )}
 
-      {/* FA Study Reminder Email Preview Modal */}
+      {/* Academic Calendar Milestone Email Preview Modal */}
       {isEmailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-          {/* Backdrop click listener */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setIsEmailModalOpen(false)} />
 
-          <div className="bg-[#12192b] border border-slate-800 shadow-2xl rounded-2xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto">
-            <div className="px-5 sm:px-6 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
+            <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-emerald-400" />
-                <h3 className="text-base font-bold text-white">Email Study Plan</h3>
+                <Mail className="w-4 h-4 text-[#B46A72]" />
+                <h3 className="text-base font-serif font-bold text-[#2D3A47]">Academic Calendar Revision Plan</h3>
               </div>
               <button
                 onClick={() => setIsEmailModalOpen(false)}
-                className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+                className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
+            <div className="p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">To</label>
-                <div className="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-emerald-400 font-semibold">
+                <label className="block text-[10px] font-bold text-[#82919F] uppercase mb-1">To</label>
+                <div className="glass-block rounded-xl px-3.5 py-2 text-xs text-[#B46A72] font-semibold">
                   {recipientEmail}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Subject</label>
-                <div className="bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-slate-300 font-medium truncate">
+                <label className="block text-[10px] font-bold text-[#82919F] uppercase mb-1">Subject</label>
+                <div className="glass-block rounded-xl px-3.5 py-2 text-xs text-[#2D3A47] font-medium truncate">
                   {emailSubject}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase mb-1">Message Preview</label>
-                <pre className="bg-slate-950 border border-slate-850 rounded-xl p-3.5 sm:p-4 text-xs text-slate-300 font-sans whitespace-pre-wrap leading-relaxed max-h-44 sm:max-h-56 overflow-y-auto">
+                <label className="block text-[10px] font-bold text-[#82919F] uppercase mb-1">Message Preview</label>
+                <pre className="glass-block rounded-xl p-4 text-xs text-[#2D3A47] whitespace-pre-wrap leading-relaxed max-h-44 sm:max-h-56 overflow-y-auto">
 {emailBody}
                 </pre>
               </div>
 
-              <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-2.5 border-t border-slate-800 flex-shrink-0">
+              <div className="pt-2 flex flex-col sm:flex-row items-center justify-end gap-2.5 border-t border-[#2D3A47]/10 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setIsEmailModalOpen(false)}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition"
+                  className="w-full sm:w-auto pill-btn-secondary px-4 py-2 text-xs font-semibold"
                 >
                   Cancel
                 </button>
@@ -931,16 +1350,16 @@ Localhost: http://localhost:3001`;
                     setEmailToast(`Study plan reminder sent successfully (Simulation to ${recipientEmail}).`);
                     setTimeout(() => setEmailToast(null), 5000);
                   }}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-750 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-semibold shadow-sm transition"
+                  className="w-full sm:w-auto pill-btn-secondary px-4 py-2 text-xs font-semibold"
                 >
                   Send (Simulation)
                 </button>
                 <button
                   type="button"
                   onClick={handleOpenMailApp}
-                  className="w-full sm:w-auto px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 text-white text-xs font-semibold shadow-md shadow-emerald-500/20 transition flex items-center justify-center gap-1.5"
+                  className="w-full sm:w-auto pill-btn-primary px-5 py-2 text-xs text-white flex items-center justify-center gap-1.5 shadow-md"
                 >
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  <ExternalLink className="w-3.5 h-3.5 text-white" />
                   Open Mail App
                 </button>
               </div>
@@ -951,40 +1370,39 @@ Localhost: http://localhost:3001`;
 
       {/* Single Topic Delete Confirmation Modal */}
       {topicToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-          {/* Backdrop click listener */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setTopicToDelete(null)} />
 
-          <div className="bg-[#12192b] border border-slate-800 shadow-2xl rounded-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto">
-            <div className="px-5 py-4 bg-slate-900 border-b border-slate-800 flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center gap-2 text-rose-400">
+          <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
+            <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+              <div className="flex items-center gap-2 text-[#B46A72]">
                 <Trash2 className="w-4 h-4" />
-                <h3 className="text-sm font-bold text-white">Delete Study Topic</h3>
+                <h3 className="text-base font-serif font-bold text-[#B46A72]">Delete Study Topic</h3>
               </div>
-              <button onClick={() => setTopicToDelete(null)} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+              <button onClick={() => setTopicToDelete(null)} className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-3 overflow-y-auto flex-1 overscroll-contain">
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Are you sure you want to remove <strong className="text-white">"{topicToDelete.name}"</strong> from your spaced repetition schedule?
+            <div className="p-6 space-y-3 overflow-y-auto flex-1 overscroll-contain">
+              <p className="text-xs text-[#2D3A47] leading-relaxed">
+                Are you sure you want to remove <strong className="text-[#B46A72]">"{topicToDelete.name}"</strong> from your spaced repetition schedule?
               </p>
-              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-850 text-[11px] text-slate-400">
-                Course: <span className="text-slate-200">{topicToDelete.course || 'General'}</span> • Weight: <span className="text-slate-200">{topicToDelete.marks}m</span>
+              <div className="p-3 glass-block rounded-xl text-[11px] text-[#6E7C8A]">
+                Course: <span className="text-[#2D3A47] font-semibold">{topicToDelete.course || 'General'}</span> • Weight: <span className="text-[#B46A72] font-bold">{topicToDelete.marks}m</span>
               </div>
               <div className="pt-2 flex items-center justify-end gap-2 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setTopicToDelete(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition"
+                  className="pill-btn-secondary px-4 py-2 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmDeleteTopic}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md shadow-rose-600/20 transition flex items-center gap-1.5"
+                  className="pill-btn-primary px-4 py-2 text-xs font-bold text-white flex items-center gap-1.5 shadow-md"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete Topic
@@ -997,40 +1415,39 @@ Localhost: http://localhost:3001`;
 
       {/* Course / Handout Delete Confirmation Modal */}
       {courseToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-          {/* Backdrop click listener */}
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setCourseToDelete(null)} />
 
-          <div className="bg-[#12192b] border border-slate-800 shadow-2xl rounded-2xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto">
-            <div className="px-5 py-4 bg-rose-950/40 border-b border-rose-900/50 flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center gap-2 text-rose-400">
+          <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
+            <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+              <div className="flex items-center gap-2 text-[#B46A72]">
                 <Trash2 className="w-4 h-4" />
-                <h3 className="text-sm font-bold text-white">Clear Course Handout</h3>
+                <h3 className="text-base font-serif font-bold text-[#B46A72]">Clear Course Handout</h3>
               </div>
-              <button onClick={() => setCourseToDelete(null)} className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition">
+              <button onClick={() => setCourseToDelete(null)} className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="p-5 space-y-3 overflow-y-auto flex-1 overscroll-contain">
-              <p className="text-xs text-slate-300 leading-relaxed">
-                Are you sure you want to delete all <strong className="text-white">{courseToDelete.total} topics</strong> belonging to <strong className="text-white">"{courseToDelete.course}"</strong>?
+            <div className="p-6 space-y-3 overflow-y-auto flex-1 overscroll-contain">
+              <p className="text-xs text-[#2D3A47] leading-relaxed">
+                Are you sure you want to delete all <strong className="text-[#B46A72]">{courseToDelete.total} topics</strong> belonging to <strong className="text-[#2D3A47]">"{courseToDelete.course}"</strong>?
               </p>
-              <p className="text-[11px] text-amber-300/80 bg-amber-950/30 p-2.5 rounded-xl border border-amber-500/20">
+              <p className="text-[11px] text-[#B46A72] bg-[#F7C8D3]/30 p-3 rounded-xl border border-[#B46A72]/30">
                 ⚠️ This will completely remove all syllabus topics imported from this CHO handout.
               </p>
               <div className="pt-2 flex items-center justify-end gap-2 flex-shrink-0">
                 <button
                   type="button"
                   onClick={() => setCourseToDelete(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold hover:bg-slate-700 transition"
+                  className="pill-btn-secondary px-4 py-2 text-xs font-semibold"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   onClick={handleConfirmDeleteCourse}
-                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold shadow-md shadow-rose-600/20 transition flex items-center gap-1.5"
+                  className="pill-btn-primary px-4 py-2 text-xs font-bold text-white flex items-center gap-1.5 shadow-md"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   Delete All {courseToDelete.total} Topics
@@ -1043,9 +1460,9 @@ Localhost: http://localhost:3001`;
 
       {/* Floating Bulk Action Bar */}
       {selectionMode && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#161f36] border border-slate-700 shadow-2xl rounded-2xl px-5 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
-          <div className="text-xs text-slate-200 font-semibold flex items-center gap-2">
-            <span className="w-6 h-6 rounded-lg bg-indigo-500/20 text-indigo-300 flex items-center justify-center font-bold">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-white/25 backdrop-blur-2xl border border-white/45 shadow-2xl rounded-full px-6 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
+          <div className="text-xs text-[#2D3A47] font-semibold flex items-center gap-2">
+            <span className="w-6 h-6 rounded-full bg-[#B46A72]/20 text-[#B46A72] flex items-center justify-center font-bold">
               {selectedTopicIds.length}
             </span>
             <span>selected</span>
@@ -1054,12 +1471,12 @@ Localhost: http://localhost:3001`;
           <button
             type="button"
             onClick={handleSelectAllFiltered}
-            className="text-xs text-indigo-400 hover:text-indigo-300 font-medium px-2 py-1 rounded-lg hover:bg-slate-800 transition"
+            className="text-xs text-[#B46A72] hover:underline font-medium px-2 py-1 transition"
           >
             {selectedTopicIds.length === filteredTopics.length ? 'Deselect All' : 'Select All in View'}
           </button>
 
-          <div className="h-4 w-px bg-slate-700" />
+          <div className="h-4 w-px bg-[#2D3A47]/15" />
 
           <button
             type="button"
@@ -1067,7 +1484,7 @@ Localhost: http://localhost:3001`;
               setSelectionMode(false);
               setSelectedTopicIds([]);
             }}
-            className="text-xs text-slate-400 hover:text-white px-2 py-1 transition"
+            className="text-xs text-[#6E7C8A] hover:text-[#2D3A47] px-2 py-1 transition"
           >
             Cancel
           </button>
@@ -1076,7 +1493,7 @@ Localhost: http://localhost:3001`;
             type="button"
             disabled={selectedTopicIds.length === 0}
             onClick={handleConfirmBulkDelete}
-            className="px-4 py-2 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 disabled:opacity-50 text-white text-xs font-bold shadow-md shadow-rose-600/20 transition flex items-center gap-1.5"
+            className="pill-btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Delete Selected ({selectedTopicIds.length})
@@ -1086,8 +1503,8 @@ Localhost: http://localhost:3001`;
 
       {/* Toast Notification */}
       {emailToast && (
-        <div className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-semibold animate-in slide-in-from-bottom duration-300">
-          <CheckCircle2 className="w-4 h-4 text-white" />
+        <div className="fixed bottom-6 right-6 z-50 bg-[#A8B58A] text-[#1c2e14] px-5 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-xs font-bold animate-in slide-in-from-bottom duration-300">
+          <CheckCircle2 className="w-4 h-4 text-[#1c2e14]" />
           <span>{emailToast}</span>
         </div>
       )}

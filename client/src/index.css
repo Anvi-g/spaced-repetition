@@ -1,49 +1,212 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-editorial: 'Fraunces', Georgia, serif;
+  --font-bubble: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-friendly: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --color-vanilla: #FFF7E6;
+  --color-blush: #F7C8D3;
+  --color-rosewood: #B46A72;
+  --color-sage: #A8B58A;
+  --color-misty: #A9B7C6;
+  --color-lagoon: #2D3A47;
 }
 
 @layer base {
   body {
-    background-color: #0b0f19;
-    color: #f1f5f9;
+    background-color: #FAF7F2;
+    color: #2D3A47;
     min-height: 100vh;
     font-family: var(--font-sans);
+    letter-spacing: -0.011em;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, .font-editorial {
+    font-family: var(--font-serif);
+    letter-spacing: -0.015em;
+  }
+
+  .font-bubble {
+    font-family: var(--font-sans);
+    letter-spacing: -0.01em;
+  }
+
+  .font-friendly {
+    font-family: var(--font-friendly);
+    letter-spacing: -0.005em;
   }
 }
 
-/* Glassmorphism token utility classes */
+/* Warm Library Glassmorphism Aesthetic - Transparent Glass UI Blocks */
 .glass-panel {
-  background: rgba(20, 30, 55, 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 
+    0 8px 32px 0 rgba(45, 58, 71, 0.08),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.6);
+  border-radius: 1.75rem;
 }
 
 .glass-panel-hover {
-  transition: all 0.25s ease-in-out;
+  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-panel-hover:hover {
-  border-color: rgba(99, 102, 241, 0.3);
-  box-shadow: 0 8px 32px 0 rgba(99, 102, 241, 0.15);
+  background: rgba(255, 255, 255, 0.32);
+  border-color: rgba(180, 106, 114, 0.4);
+  box-shadow: 
+    0 16px 48px -8px rgba(180, 106, 114, 0.16),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.75);
+  transform: translateY(-2px);
 }
 
 .glass-card {
-  background: rgba(15, 23, 42, 0.6);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow: 
+    0 4px 20px -2px rgba(45, 58, 71, 0.05),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.5);
+  border-radius: 1.5rem;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card:hover {
-  background: rgba(30, 41, 59, 0.75);
-  border-color: rgba(99, 102, 241, 0.35);
-  transform: translateY(-2px);
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(180, 106, 114, 0.45);
+  box-shadow: 
+    0 16px 36px -6px rgba(180, 106, 114, 0.16),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
+  transform: translateY(-2.5px);
+}
+
+/* Translucent Glass UI Sub-Blocks & Metric Vignettes */
+.glass-block {
+  background: rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(12px) saturate(150%);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 2px 8px rgba(45, 58, 71, 0.03);
+}
+
+.glass-block-hover {
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.glass-block-hover:hover {
+  background: rgba(255, 255, 255, 0.25);
+  border-color: rgba(180, 106, 114, 0.35);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 6px 18px rgba(180, 106, 114, 0.1);
+}
+
+/* Floating Vertical Pill Dock */
+.pill-dock {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  box-shadow: 0 16px 40px -8px rgba(45, 58, 71, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+  border-radius: 9999px;
+}
+
+/* Pill-shaped modern button tokens in Warm Rosewood / Terracotta */
+.pill-btn-primary,
+.pill-btn-rosewood,
+.pill-btn-sky,
+.pill-btn-lavender,
+.pill-btn-rose,
+.pill-btn-peach {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #B46A72 0%, #9e535b 100%);
+  color: #FFF7E6;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 8px 24px -4px rgba(180, 106, 114, 0.35), inset 0 1px 1px rgba(255, 247, 230, 0.4);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pill-btn-primary:hover,
+.pill-btn-rosewood:hover,
+.pill-btn-sky:hover,
+.pill-btn-lavender:hover,
+.pill-btn-rose:hover,
+.pill-btn-peach:hover {
+  background: linear-gradient(135deg, #c4767e 0%, #b46a72 100%);
+  box-shadow: 0 12px 28px -4px rgba(180, 106, 114, 0.45), inset 0 1px 1px rgba(255, 247, 230, 0.5);
+  transform: translateY(-1px);
+}
+
+.pill-btn-secondary {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.20);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #2D3A47;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  box-shadow: 0 4px 16px rgba(45, 58, 71, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pill-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.32);
+  border-color: rgba(180, 106, 114, 0.45);
+  color: #B46A72;
+  box-shadow: 0 8px 22px rgba(180, 106, 114, 0.14), inset 0 1px 1px rgba(255, 255, 255, 0.7);
+  transform: translateY(-1px);
+}
+
+.pill-btn-sage,
+.pill-btn-mint {
+  border-radius: 9999px;
+  background: linear-gradient(135deg, #A8B58A 0%, #8a996b 100%);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  box-shadow: 0 4px 16px -2px rgba(168, 181, 138, 0.35);
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pill-btn-sage:hover,
+.pill-btn-mint:hover {
+  background: linear-gradient(135deg, #8a996b 0%, #6e7d4f 100%);
+  box-shadow: 0 6px 20px -2px rgba(168, 181, 138, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Pill capsules */
+.pill-capsule {
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.42);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: 0 4px 16px rgba(45, 58, 71, 0.05), inset 0 1px 1px rgba(255, 255, 255, 0.8);
+}
+
+/* Delicate progress bar styling */
+.delicate-progress-track {
+  background: rgba(238, 232, 222, 0.8);
+  border-radius: 9999px;
+  overflow: hidden;
+  border: 1px solid rgba(180, 106, 114, 0.15);
+}
+
+.delicate-progress-bar {
+  background: linear-gradient(90deg, #B46A72 0%, #F7C8D3 50%, #A8B58A 100%);
+  border-radius: 9999px;
+  box-shadow: 0 0 12px rgba(180, 106, 114, 0.25);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Custom scrollbars */
@@ -52,30 +215,30 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: rgba(245, 241, 234, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(99, 102, 241, 0.4);
+  background: rgba(180, 106, 114, 0.3);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(99, 102, 241, 0.7);
+  background: rgba(180, 106, 114, 0.6);
 }
 
-/* Ambient glow animations */
+/* Floating animation */
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px) scale(1);
   }
   50% {
-    transform: translateY(-20px) scale(1.05);
+    transform: translateY(-15px) scale(1.03);
   }
 }
 
 .animate-float {
-  animation: floatSlow 8s ease-in-out infinite;
+  animation: floatSlow 10s ease-in-out infinite;
 }
 
 .animate-float-delayed {
-  animation: floatSlow 12s ease-in-out infinite 2s;
+  animation: floatSlow 14s ease-in-out infinite 3s;
 }

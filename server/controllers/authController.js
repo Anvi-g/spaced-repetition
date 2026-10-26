@@ -32,6 +32,14 @@ const registerUser = async (req, res) => {
             password
         });
 
+        const token = generateToken(user._id);
+
+        res.cookie('token', token, {
+            httpOnly: false,
+            sameSite: 'lax',
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        });
+
         res.status(201).json({
             message: 'User registered successfully',
             user: {
@@ -39,7 +47,7 @@ const registerUser = async (req, res) => {
                 name: user.name,
                 email: user.email
             },
-            token: generateToken(user._id)
+            token
         });
     } catch (error) {
         res.status(500).json({ message: 'Server error during registration', error: error.message });
@@ -64,6 +72,14 @@ const loginUser = async (req, res) => {
             return res.status(401).json({ message: 'Invalid email or password.' });
         }
 
+        const token = generateToken(user._id);
+
+        res.cookie('token', token, {
+            httpOnly: false,
+            sameSite: 'lax',
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        });
+
         res.status(200).json({
             message: 'Login successful',
             user: {
@@ -71,7 +87,7 @@ const loginUser = async (req, res) => {
                 name: user.name,
                 email: user.email
             },
-            token: generateToken(user._id)
+            token
         });
     } catch (error) {
         res.status(500).json({ message: 'Server error during login', error: error.message });
@@ -91,4 +107,13 @@ const getMe = async (req, res) => {
     }
 };
 
-module.exports = { registerUser, loginUser, getMe };
+// @desc    Logout user & clear cookie
+// @route   POST /api/auth/logout
+// @access  Public
+const logoutUser = async (req, res) => {
+    res.clearCookie('token');
+    res.clearCookie('user');
+    res.status(200).json({ message: 'Logged out successfully' });
+};
+
+module.exports = { registerUser, loginUser, getMe, logoutUser };

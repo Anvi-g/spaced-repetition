@@ -7,13 +7,19 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "ingest-cho": "node scripts/ingestCHO.js"
-
   },
-  "keywords": ["spaced-repetition", "express", "mongodb", "jwt", "multer"],
+  "keywords": [
+    "spaced-repetition",
+    "express",
+    "mongodb",
+    "jwt",
+    "multer"
+  ],
   "author": "Anvi",
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
