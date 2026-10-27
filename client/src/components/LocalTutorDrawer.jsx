@@ -436,7 +436,7 @@ export default function LocalTutorDrawer({
                 
                 {/* Pre-suggested quick doubt chips */}
                 <div className="space-y-1.5 flex-shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#475569] block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2D3A47] block">
                     Quick Doubt Suggestions:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -450,7 +450,7 @@ export default function LocalTutorDrawer({
                         key={chip}
                         type="button"
                         onClick={() => handleAskDoubt(chip)}
-                        className="text-[10px] px-3 py-1 rounded-full glass-block glass-block-hover border border-white/60 hover:border-[#8B2C35] text-[#475569] hover:text-[#8B2C35] transition shadow-xs font-medium"
+                        className="text-[10px] px-3 py-1 rounded-full glass-block glass-block-hover border border-white/70 hover:border-[#8B2C35] text-[#2D3A47] hover:text-[#8B2C35] transition shadow-xs font-semibold"
                       >
                         {chip}
                       </button>
@@ -522,7 +522,7 @@ export default function LocalTutorDrawer({
                     value={doubtInput}
                     onChange={(e) => setDoubtInput(e.target.value)}
                     placeholder={`Ask doubt about ${topic.name}...`}
-                    className="flex-1 glass-block border border-white/60 rounded-full px-4 py-2 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] shadow-xs"
+                    className="flex-1 glass-block border border-white/70 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] focus:ring-1 focus:ring-[#8B2C35]/25 shadow-xs"
                   />
                   <button
                     type="submit"
@@ -578,7 +578,7 @@ export default function LocalTutorDrawer({
                     value={quizAnswer}
                     onChange={(e) => setQuizAnswer(e.target.value)}
                     placeholder="Type your recalled explanation or key points here..."
-                    className="w-full glass-block border border-white/60 rounded-2xl p-3.5 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] leading-relaxed shadow-xs"
+                    className="w-full glass-block border border-white/70 rounded-2xl p-3.5 text-xs font-medium text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] focus:ring-1 focus:ring-[#8B2C35]/25 leading-relaxed shadow-xs"
                   />
 
                   <button

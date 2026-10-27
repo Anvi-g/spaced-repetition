@@ -86,7 +86,7 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Distributed Database Sharding"
-              className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] transition shadow-xs"
+              className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] transition shadow-xs"
               required
             />
           </div>
@@ -100,7 +100,7 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
               value={module}
               onChange={(e) => setModule(e.target.value)}
               placeholder="e.g. Storage Engines"
-              className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] transition shadow-xs"
+              className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] transition shadow-xs"
             />
           </div>
 

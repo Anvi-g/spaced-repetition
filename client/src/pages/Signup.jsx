@@ -72,7 +72,7 @@ export default function Signup() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jane Doe"
                 required
-                className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 font-sans focus:outline-none focus:border-[#B46A72] focus:ring-2 focus:ring-[#B46A72]/20 shadow-xs transition"
+                className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs text-[#1E293B] font-semibold placeholder-[#2D3A47]/75 placeholder:font-medium font-sans focus:outline-none focus:border-[#8B2C35] focus:ring-2 focus:ring-[#8B2C35]/20 shadow-xs transition"
               />
             </div>
 
@@ -86,7 +86,7 @@ export default function Signup() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@example.com"
                 required
-                className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 font-sans focus:outline-none focus:border-[#B46A72] focus:ring-2 focus:ring-[#B46A72]/20 shadow-xs transition"
+                className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs text-[#1E293B] font-semibold placeholder-[#2D3A47]/75 placeholder:font-medium font-sans focus:outline-none focus:border-[#8B2C35] focus:ring-2 focus:ring-[#8B2C35]/20 shadow-xs transition"
               />
             </div>
 
@@ -100,7 +100,7 @@ export default function Signup() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
                 required
-                className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 font-sans focus:outline-none focus:border-[#B46A72] focus:ring-2 focus:ring-[#B46A72]/20 shadow-xs transition"
+                className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs text-[#1E293B] font-semibold placeholder-[#2D3A47]/75 placeholder:font-medium font-sans focus:outline-none focus:border-[#8B2C35] focus:ring-2 focus:ring-[#8B2C35]/20 shadow-xs transition"
               />
             </div>
 
