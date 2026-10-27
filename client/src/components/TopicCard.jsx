@@ -30,20 +30,20 @@ export default function TopicCard({
 
   // Format relative days until next review (warm library tags)
   const getDueLabel = () => {
-    if (isDueToday) return { text: 'Due Today', color: 'bg-[#F7C8D3]/35 text-[#B46A72] border-[#B46A72]/30 font-semibold' };
+    if (isDueToday) return { text: 'Due Today', color: 'bg-[#F7C8D3]/45 text-[#8B2C35] border-[#B46A72]/30 font-bold' };
     const diffDays = Math.ceil((reviewDate - now) / (1000 * 60 * 60 * 24));
-    if (diffDays <= 1) return { text: 'Due Tomorrow', color: 'bg-[#FFF7E6]/70 text-[#B46A72] border-[#B46A72]/25 font-medium' };
-    return { text: `In ${diffDays} days`, color: 'glass-block text-[#6E7C8A] border-white/35 font-medium' };
+    if (diffDays <= 1) return { text: 'Due Tomorrow', color: 'bg-[#FFF7E6] text-[#8B2C35] border-[#B46A72]/30 font-bold' };
+    return { text: `In ${diffDays} days`, color: 'glass-block text-[#384A5A] border-white/50 font-semibold' };
   };
 
   const dueInfo = getDueLabel();
 
   // Review level labels with warm study sanctuary chips
   const getLevelBadge = (level) => {
-    if (level === 0) return { label: 'L0 · New', bg: 'glass-block text-[#82919F] border-white/35' };
-    if (level <= 2) return { label: `L${level} · Learning`, bg: 'bg-[#F7C8D3]/30 text-[#B46A72] border-[#B46A72]/25 font-semibold' };
-    if (level <= 4) return { label: `L${level} · Retaining`, bg: 'bg-[#FFF7E6]/70 text-[#B46A72] border-[#B46A72]/30 font-semibold' };
-    return { label: `L${level} · Mastered`, bg: 'bg-[#A8B58A]/25 text-[#486b36] border-[#A8B58A]/40 font-bold' };
+    if (level === 0) return { label: 'L0 · New', bg: 'glass-block text-[#384A5A] border-white/50 font-bold' };
+    if (level <= 2) return { label: `L${level} · Learning`, bg: 'bg-[#F7C8D3]/40 text-[#8B2C35] border-[#B46A72]/30 font-bold' };
+    if (level <= 4) return { label: `L${level} · Retaining`, bg: 'bg-[#FFF7E6] text-[#8B2C35] border-[#B46A72]/35 font-bold' };
+    return { label: `L${level} · Mastered`, bg: 'bg-[#A8B58A]/35 text-[#375825] border-[#A8B58A]/50 font-extrabold' };
   };
 
   const levelInfo = getLevelBadge(topic.reviewLevel || 0);
@@ -92,29 +92,29 @@ export default function TopicCard({
                   e.stopPropagation();
                   if (onToggleSelect) onToggleSelect(topic._id);
                 }}
-                className="text-[#B46A72] hover:text-[#9e535b] p-0.5 rounded transition"
+                className="text-[#8B2C35] hover:text-[#6e1e26] p-0.5 rounded transition"
               >
                 {isSelected ? (
-                  <CheckSquare className="w-4 h-4 text-[#B46A72]" />
+                  <CheckSquare className="w-4 h-4 text-[#8B2C35]" />
                 ) : (
-                  <Square className="w-4 h-4 text-slate-300" />
+                  <Square className="w-4 h-4 text-slate-400" />
                 )}
               </button>
             )}
 
             {/* Course / Handout Tag */}
             <span
-              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full glass-block text-[#2D3A47] flex items-center gap-1.5 max-w-[200px] truncate shadow-2xs"
+              className="text-[11px] font-bold px-2.5 py-0.5 rounded-full glass-block text-[#2D3A47] flex items-center gap-1.5 max-w-[200px] truncate shadow-2xs"
               title={topic.course || 'General'}
             >
-              <MapPin className="w-3 h-3 text-[#B46A72] flex-shrink-0" />
+              <MapPin className="w-3 h-3 text-[#8B2C35] flex-shrink-0" />
               <span className="truncate">{topic.course || 'General Course'}</span>
             </span>
 
             {/* Weak Area badge */}
             {topic.isWeakArea && (
-              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/35 text-[#B46A72] border border-[#B46A72]/25 flex items-center gap-1 shadow-2xs">
-                <Flame className="w-3 h-3 text-[#B46A72] flex-shrink-0" />
+              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/40 text-[#8B2C35] border border-[#B46A72]/30 flex items-center gap-1 shadow-2xs">
+                <Flame className="w-3 h-3 text-[#8B2C35] flex-shrink-0" />
                 <span>Weak Area</span>
               </span>
             )}
@@ -133,7 +133,7 @@ export default function TopicCard({
               onDelete(topic._id, topic.name);
             }}
             title="Delete Topic"
-            className="text-slate-400 hover:text-[#B46A72] p-1.5 rounded-full hover:bg-white/50 transition opacity-60 group-hover:opacity-100"
+            className="text-[#384A5A] hover:text-[#8B2C35] p-1.5 rounded-full hover:bg-white/60 transition opacity-90 hover:opacity-100"
           >
             <Trash2 className="w-4 h-4" />
           </button>
@@ -151,19 +151,19 @@ export default function TopicCard({
           
           {/* Box 1: Marks / Weightage */}
           <div className="h-16 rounded-xl glass-block p-2 flex flex-col items-center justify-between text-center shadow-xs overflow-hidden">
-            <span className="text-[9px] uppercase font-bold text-[#6E7C8A] tracking-wider">Marks</span>
+            <span className="text-[10px] uppercase font-bold text-[#384A5A] tracking-wider">Marks</span>
             <span className="text-sm font-extrabold text-[#2D3A47]">{topic.marks}m</span>
           </div>
 
           {/* Box 2: Difficulty Selector */}
           <div className="h-16 rounded-xl glass-block p-2 flex flex-col items-center justify-between text-center shadow-xs overflow-hidden">
-            <span className="text-[9px] uppercase font-bold text-[#6E7C8A] tracking-wider">Diff (1-5)</span>
+            <span className="text-[10px] uppercase font-bold text-[#384A5A] tracking-wider">Diff (1-5)</span>
             <div className="w-full relative flex items-center justify-center">
               <select
                 value={topic.difficulty || 3}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) => onDifficultyChange(topic._id, Number(e.target.value))}
-                className="w-full max-w-[84px] h-5 glass-block text-[10px] font-bold text-[#2D3A47] text-center rounded-md border border-white/40 focus:outline-none focus:ring-1 focus:ring-[#B46A72] cursor-pointer transition shadow-2xs appearance-none px-1"
+                className="w-full max-w-[84px] h-5 glass-block text-[10px] font-bold text-[#2D3A47] text-center rounded-md border border-white/50 focus:outline-none focus:ring-1 focus:ring-[#B46A72] cursor-pointer transition shadow-2xs appearance-none px-1"
               >
                 <option value="1">1 · Easy</option>
                 <option value="2">2 · Fair</option>
@@ -171,14 +171,14 @@ export default function TopicCard({
                 <option value="4">4 · Hard</option>
                 <option value="5">5 · Max</option>
               </select>
-              <ChevronDown className="w-2.5 h-2.5 text-[#6E7C8A] absolute right-1.5 pointer-events-none opacity-60" />
+              <ChevronDown className="w-2.5 h-2.5 text-[#384A5A] absolute right-1.5 pointer-events-none opacity-70" />
             </div>
           </div>
 
           {/* Box 3: Priority Score */}
-          <div className="h-16 rounded-xl border border-[#B46A72]/25 bg-[#F7C8D3]/30 backdrop-blur-md p-2 flex flex-col items-center justify-between text-center shadow-xs overflow-hidden">
-            <span className="text-[9px] uppercase font-bold text-[#B46A72] tracking-wider">Priority</span>
-            <span className="text-sm font-extrabold text-[#B46A72]">
+          <div className="h-16 rounded-xl border border-[#B46A72]/25 bg-[#F7C8D3]/35 backdrop-blur-md p-2 flex flex-col items-center justify-between text-center shadow-xs overflow-hidden">
+            <span className="text-[10px] uppercase font-bold text-[#8B2C35] tracking-wider">Priority</span>
+            <span className="text-sm font-extrabold text-[#8B2C35]">
               {Number(topic.priorityScore || (topic.marks / (topic.difficulty || 3))).toFixed(2)}
             </span>
           </div>
@@ -188,19 +188,19 @@ export default function TopicCard({
         {/* Rating and Reviews Row */}
         <div className="flex items-center justify-between text-xs px-0.5">
           <div className="flex items-center gap-1.5">
-            <span className="font-bold text-[#2D3A47]">{topic.reviewLevel || 0}.0</span>
+            <span className="font-extrabold text-[#2D3A47]">{topic.reviewLevel || 0}.0</span>
             <div className="flex text-amber-500">
               {[1, 2, 3, 4, 5].map((s) => (
                 <Star
                   key={s}
-                  className={`w-3.5 h-3.5 ${s <= starCount ? 'fill-amber-400 text-amber-400' : 'text-slate-200'}`}
+                  className={`w-3.5 h-3.5 ${s <= starCount ? 'fill-amber-400 text-amber-400' : 'text-amber-200/70'}`}
                 />
               ))}
             </div>
-            <span className="text-[11px] text-[#6E7C8A] font-medium">({topic.repetition || 0} reviews)</span>
+            <span className="text-[11px] text-[#384A5A] font-semibold">({topic.repetition || 0} reviews)</span>
           </div>
 
-          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border shadow-2xs ${levelInfo.bg}`}>
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shadow-2xs ${levelInfo.bg}`}>
             {levelInfo.label}
           </span>
         </div>
@@ -208,11 +208,11 @@ export default function TopicCard({
         {/* Refined SM-2 Retention Widget */}
         <div className="glass-block p-2.5 rounded-xl space-y-1.5 shadow-xs">
           <div className="flex items-center justify-between text-[10px]">
-            <span className="text-[#6E7C8A] font-semibold flex items-center gap-1">
-              <Award className="w-3.5 h-3.5 text-[#B46A72]" />
+            <span className="text-[#384A5A] font-bold flex items-center gap-1">
+              <Award className="w-3.5 h-3.5 text-[#8B2C35]" />
               SM-2 Retention:
             </span>
-            <span className="font-bold text-[#2D3A47]">
+            <span className="font-extrabold text-[#2D3A47]">
               {topic.reviewLevel || 0}/6 ({masteryPercentage}%)
             </span>
           </div>
@@ -230,14 +230,14 @@ export default function TopicCard({
                         : step <= 4
                         ? 'bg-[#B46A72]'
                         : 'bg-[#486b36]'
-                      : 'bg-stone-200/80'
+                      : 'bg-stone-300/80'
                   }`}
                 />
               );
             })}
           </div>
 
-          <div className="flex items-center justify-between text-[9px] text-[#82919F] pt-0.5">
+          <div className="flex items-center justify-between text-[10px] text-[#384A5A] font-semibold pt-0.5">
             <span>Ease: <strong className="text-[#2D3A47]">{(topic.easeFactor || 2.5).toFixed(2)}</strong></span>
             <span className="truncate max-w-[140px]">{getLastReviewedText()}</span>
           </div>
@@ -251,9 +251,9 @@ export default function TopicCard({
             e.stopPropagation();
             onReview(topic);
           }}
-          className="flex items-center justify-center gap-1.5 py-2 px-3 pill-btn-secondary text-xs font-semibold text-[#2D3A47] hover:text-[#B46A72] transition"
+          className="flex items-center justify-center gap-1.5 py-2 px-3 pill-btn-secondary text-xs font-semibold text-[#2D3A47] hover:text-[#8B2C35] transition"
         >
-          <CheckCircle className="w-3.5 h-3.5 text-[#B46A72]" />
+          <CheckCircle className="w-3.5 h-3.5 text-[#8B2C35]" />
           Review Quiz
         </button>
 

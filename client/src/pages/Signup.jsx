@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { UserPlus, AlertCircle, Loader2 } from 'lucide-react';
+import SanctuaryBackground from '../components/SanctuaryBackground';
 
 export default function Signup() {
   const [name, setName] = useState('');
@@ -36,16 +37,7 @@ export default function Signup() {
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#FAF7F2] font-sans">
-      <div
-        className="fixed inset-0 bg-cover bg-center pointer-events-none opacity-90"
-        style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
-      />
-      <div className="fixed inset-0 bg-stone-900/10 backdrop-blur-[1px] pointer-events-none" />
-
-      {/* Ambient Warm Glows */}
-      <div className="fixed top-[-10%] left-[-8%] w-[60%] h-[60%] rounded-full bg-[#F7C8D3]/15 blur-[160px] animate-float pointer-events-none" />
-      <div className="fixed bottom-[-10%] right-[-10%] w-[55%] h-[55%] rounded-full bg-[#A8B58A]/15 blur-[160px] animate-float-delayed pointer-events-none" />
-      <div className="fixed top-[40%] left-[20%] w-[45%] h-[45%] rounded-full bg-[#FFF7E6]/40 blur-[140px] pointer-events-none" />
+      <SanctuaryBackground />
 
       <div className="w-full max-w-md z-10">
         <div className="glass-panel rounded-3xl p-8 sm:p-10 flex flex-col items-center border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] bg-white/28 backdrop-blur-2xl">
@@ -58,13 +50,13 @@ export default function Signup() {
           <h1 className="text-2xl sm:text-3xl font-serif font-bold text-[#2D3A47] tracking-tight text-center">
             Create Account
           </h1>
-          <p className="text-xs text-[#6E7C8A] text-center mt-1 mb-6">
+          <p className="text-xs text-[#475569] font-medium text-center mt-1 mb-6">
             Join Study Sanctuary to optimize your revision schedule
           </p>
 
           {error && (
-            <div className="w-full p-3.5 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-center gap-2 mb-4 font-sans">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
+            <div className="w-full p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs font-medium flex items-center gap-2 mb-4 font-sans">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#DC2626]" />
               <span>{error}</span>
             </div>
           )}
@@ -131,9 +123,9 @@ export default function Signup() {
             </button>
           </form>
 
-          <div className="mt-6 text-center text-xs text-[#6E7C8A] font-sans">
+          <div className="mt-6 text-center text-xs text-[#475569] font-medium font-sans">
             Already have an account?{' '}
-            <Link to="/login" className="text-[#B46A72] hover:text-[#9e535b] font-semibold ml-1">
+            <Link to="/login" className="text-[#8B2C35] hover:text-[#6e1e26] font-semibold ml-1">
               Sign in
             </Link>
           </div>

@@ -12,6 +12,7 @@
   --color-sage: #A8B58A;
   --color-misty: #A9B7C6;
   --color-lagoon: #2D3A47;
+  --color-slate-dark: #475569;
 }
 
 @layer base {
@@ -41,15 +42,15 @@
   }
 }
 
-/* Warm Library Glassmorphism Aesthetic - Transparent Glass UI Blocks */
+/* Warm Library Glassmorphism Aesthetic - High-Readability Frosted Glass UI Blocks */
 .glass-panel {
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(24px) saturate(175%);
-  -webkit-backdrop-filter: blur(24px) saturate(175%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.65);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
   box-shadow: 
     0 8px 32px 0 rgba(45, 58, 71, 0.08),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.6);
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.85);
   border-radius: 1.75rem;
 }
 
@@ -58,42 +59,42 @@
 }
 
 .glass-panel-hover:hover {
-  background: rgba(255, 255, 255, 0.32);
-  border-color: rgba(180, 106, 114, 0.4);
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(180, 106, 114, 0.45);
   box-shadow: 
     0 16px 48px -8px rgba(180, 106, 114, 0.16),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.75);
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.9);
   transform: translateY(-2px);
 }
 
 .glass-card {
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(18px) saturate(165%);
-  -webkit-backdrop-filter: blur(18px) saturate(165%);
-  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(255, 255, 255, 0.70);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
   box-shadow: 
-    0 4px 20px -2px rgba(45, 58, 71, 0.05),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.5);
+    0 6px 24px -2px rgba(45, 58, 71, 0.07),
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.85);
   border-radius: 1.5rem;
   transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .glass-card:hover {
-  background: rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.82);
   border-color: rgba(180, 106, 114, 0.45);
   box-shadow: 
     0 16px 36px -6px rgba(180, 106, 114, 0.16),
-    inset 0 1px 1px 0 rgba(255, 255, 255, 0.7);
+    inset 0 1px 1px 0 rgba(255, 255, 255, 0.95);
   transform: translateY(-2.5px);
 }
 
 /* Translucent Glass UI Sub-Blocks & Metric Vignettes */
 .glass-block {
-  background: rgba(255, 255, 255, 0.14);
-  backdrop-filter: blur(12px) saturate(150%);
-  -webkit-backdrop-filter: blur(12px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.4), 0 2px 8px rgba(45, 58, 71, 0.03);
+  background: rgba(255, 255, 255, 0.58);
+  backdrop-filter: blur(16px) saturate(170%);
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.75), 0 2px 8px rgba(45, 58, 71, 0.04);
 }
 
 .glass-block-hover {
@@ -101,18 +102,18 @@
 }
 
 .glass-block-hover:hover {
-  background: rgba(255, 255, 255, 0.25);
-  border-color: rgba(180, 106, 114, 0.35);
-  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), 0 6px 18px rgba(180, 106, 114, 0.1);
+  background: rgba(255, 255, 255, 0.72);
+  border-color: rgba(180, 106, 114, 0.4);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.85), 0 6px 18px rgba(180, 106, 114, 0.12);
 }
 
 /* Floating Vertical Pill Dock */
 .pill-dock {
-  background: rgba(255, 255, 255, 0.22);
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 16px 40px -8px rgba(45, 58, 71, 0.1), inset 0 1px 1px rgba(255, 255, 255, 0.65);
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 16px 40px -8px rgba(45, 58, 71, 0.12), inset 0 1px 1px rgba(255, 255, 255, 0.8);
   border-radius: 9999px;
 }
 
@@ -242,3 +243,113 @@
 .animate-float-delayed {
   animation: floatSlow 14s ease-in-out infinite 3s;
 }
+
+/* Stable Sanctuary Background (Zero Zooming In/Out) */
+.sanctuary-stable-bg {
+  transform: translate3d(0, 0, 0);
+  will-change: auto;
+}
+
+/* Warm Diagonal Sunbeam Shift */
+@keyframes sunbeamShift {
+  0% {
+    opacity: 0.25;
+    transform: rotate(-2deg);
+  }
+  50% {
+    opacity: 0.45;
+    transform: rotate(1.5deg);
+  }
+  100% {
+    opacity: 0.25;
+    transform: rotate(-2deg);
+  }
+}
+
+.animate-sunbeam {
+  animation: sunbeamShift 22s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+/* =========================================================================
+   CINEMAGRAPH ANIMATIONS: ANIMATE EXACT PAINTED PIXELS ONLY
+   Zero fake sticker elements, zero added paper cards, zero foreign shapes.
+   ========================================================================= */
+
+
+
+/* 2. Natural Painted Flame Dancing & Light Flicker (Desk Lamp) */
+@keyframes naturalFlameFlicker {
+  0%, 100% {
+    transform: scale(1, 1) rotate(0deg);
+    filter: brightness(1) contrast(1.05) drop-shadow(0 0 5px rgba(255, 195, 80, 0.4));
+  }
+  22% {
+    transform: scale(0.98, 1.05) rotate(0.8deg);
+    filter: brightness(1.2) contrast(1.1) drop-shadow(0 0 10px rgba(255, 215, 100, 0.7));
+  }
+  48% {
+    transform: scale(1.02, 0.96) rotate(-0.5deg);
+    filter: brightness(1.08) contrast(1.02) drop-shadow(0 0 6px rgba(255, 185, 70, 0.5));
+  }
+  75% {
+    transform: scale(0.97, 1.04) rotate(0.6deg);
+    filter: brightness(1.24) contrast(1.12) drop-shadow(0 0 11px rgba(255, 220, 110, 0.75));
+  }
+  88% {
+    transform: scale(1.01, 0.98) rotate(-0.3deg);
+    filter: brightness(1.12) contrast(1.04) drop-shadow(0 0 7px rgba(255, 195, 85, 0.55));
+  }
+}
+
+.animate-natural-flame {
+  animation: naturalFlameFlicker 1.9s ease-in-out infinite;
+  transform-origin: 78.5% 75.5%;
+  will-change: transform, filter;
+}
+
+/* Wall Lantern Candle Flame Natural Flicker */
+.animate-natural-flame-wall {
+  animation: naturalFlameFlicker 2.1s ease-in-out infinite 0.4s;
+  transform-origin: 88.8% 36.0%;
+  will-change: transform, filter;
+}
+
+/* Soft ambient candlelight glow breathing on the desk */
+@keyframes lampAmbientPulse {
+  0%, 100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.1);
+  }
+}
+
+.animate-lamp-ambient {
+  animation: lampAmbientPulse 2.5s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+/* 3. Natural Painted Girl Reading & Breathing Motion */
+@keyframes naturalGirlReading {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  45% {
+    transform: translateY(-1.2px) rotate(0.2deg);
+  }
+  80% {
+    transform: translateY(-0.4px) rotate(-0.1deg);
+  }
+}
+
+.animate-girl-reading {
+  animation: naturalGirlReading 6.5s ease-in-out infinite;
+  transform-origin: 69.5% 65.0%;
+  will-change: transform;
+}
+
+
+

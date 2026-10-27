@@ -83,7 +83,7 @@ export default function FocusPomodoroBar() {
           type="button"
           onClick={resetTimer}
           title="Reset Timer"
-          className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/50 transition"
+          className="text-[#384A5A] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/50 transition"
         >
           <RotateCcw className="w-3.5 h-3.5" />
         </button>
@@ -100,10 +100,10 @@ export default function FocusPomodoroBar() {
             key={item.id}
             type="button"
             onClick={() => setTimerMode(item.id)}
-            className={`px-3.5 py-1 rounded-full font-medium transition ${
+            className={`px-3.5 py-1 rounded-full transition ${
               mode === item.id
-                ? `${item.activeBg} text-white shadow-xs font-semibold`
-                : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                ? `${item.activeBg} text-white shadow-xs font-bold`
+                : 'text-[#384A5A] hover:text-[#2D3A47] font-semibold'
             }`}
           >
             {item.label}
@@ -117,13 +117,13 @@ export default function FocusPomodoroBar() {
           type="button"
           onClick={toggleRain}
           title={rainPlaying ? 'Mute Rain Ambience' : 'Play Soothing Rain Ambience'}
-          className={`px-3.5 py-1.5 rounded-full text-xs font-medium flex items-center gap-1.5 transition ${
+          className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
             rainPlaying
-              ? 'bg-[#A8B58A]/30 text-[#486b36] border border-[#A8B58A]/50 shadow-xs'
-              : 'glass-block-hover bg-white/40 text-[#6E7C8A] hover:text-[#2D3A47] border border-white/60 shadow-xs'
+              ? 'bg-[#A8B58A]/35 text-[#375825] border border-[#A8B58A]/50 shadow-xs'
+              : 'glass-block-hover bg-white/50 text-[#384A5A] hover:text-[#2D3A47] border border-white/60 shadow-xs'
           }`}
         >
-          <CloudRain className="w-3.5 h-3.5 text-[#486b36]" />
+          <CloudRain className="w-3.5 h-3.5 text-[#375825]" />
           <span className="hidden sm:inline">{rainPlaying ? 'Rain Sound On' : 'Rain Ambience'}</span>
         </button>
       </div>
