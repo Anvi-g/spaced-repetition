@@ -150,7 +150,12 @@ const getQuizQuestion = async (req, res) => {
         const quizData = await generateActiveRecallQuestion(name, courseName, diff, forceRefresh);
         res.status(200).json(quizData);
     } catch (error) {
-        res.status(500).json({ message: 'Error generating quiz question', error: error.message });
+        console.error('Quiz generation error:', error.message);
+        const safeName = req.body?.topicName || 'this topic';
+        res.status(503).json({
+            message: `Unable to generate recall questions for "${safeName}". Local AI model (Ollama) is offline or timed out.`,
+            error: error.message
+        });
     }
 };
 
