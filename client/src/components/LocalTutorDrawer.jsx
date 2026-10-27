@@ -40,12 +40,22 @@ export default function LocalTutorDrawer({
   const [chatHistory, setChatHistory] = useState([]);
   const [doubtInput, setDoubtInput] = useState('');
   const [loadingDoubt, setLoadingDoubt] = useState(false);
+  const [ollamaStatus, setOllamaStatus] = useState(null);
 
   // Recall quiz state
   const [quizAnswer, setQuizAnswer] = useState('');
   const [grading, setGrading] = useState(false);
   const [gradeResult, setGradeResult] = useState(null);
   const [showHint, setShowHint] = useState(false);
+
+  // Check Ollama status
+  useEffect(() => {
+    if (isOpen) {
+      api.get('/tutor/status')
+        .then((res) => setOllamaStatus(res.data))
+        .catch(() => setOllamaStatus({ online: false }));
+    }
+  }, [isOpen]);
 
   // Fetch structured explanation on open or topic switch
   const fetchExplanation = async () => {
@@ -101,12 +111,13 @@ export default function LocalTutorDrawer({
       const res = await api.post('/tutor/doubt', {
         topicName: topic.name,
         course: topic.course,
-        doubt: textToSend
+        doubt: textToSend,
+        question: textToSend
       });
 
       const tutorResponse = {
         sender: 'tutor',
-        text: res.data.answer || 'I could not synthesize an answer at this time.',
+        text: res.data.answer || res.data.reply || 'I could not synthesize an answer at this time.',
         links: res.data.links || null,
         source: res.data.source || 'Local AI'
       };
@@ -114,11 +125,12 @@ export default function LocalTutorDrawer({
       setChatHistory((prev) => [...prev, tutorResponse]);
     } catch (err) {
       console.error('Doubt failed:', err);
+      const errMsg = err.response?.data?.message || 'Unable to reach local AI tutor. Please check Ollama server status.';
       setChatHistory((prev) => [
         ...prev,
         {
           sender: 'tutor',
-          text: 'Unable to reach local AI tutor. Please check Ollama server status.'
+          text: errMsg
         }
       ]);
     } finally {
@@ -137,7 +149,9 @@ export default function LocalTutorDrawer({
     try {
       const res = await api.post('/tutor/grade-quiz', {
         topicId: topic._id,
-        userAnswer: quizAnswer.trim()
+        userAnswer: quizAnswer.trim(),
+        studentAnswer: quizAnswer.trim(),
+        question: currentQuizQuestion
       });
 
       setGradeResult(res.data);
@@ -184,6 +198,19 @@ export default function LocalTutorDrawer({
                   <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/30 text-[#8B2C35] border border-[#B46A72]/20 font-semibold flex-shrink-0">
                     AI Tutor
                   </span>
+                  {ollamaStatus && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full border font-semibold flex-shrink-0 transition-all ${
+                        ollamaStatus.online
+                          ? 'bg-emerald-50/80 text-emerald-800 border-emerald-300/80 shadow-2xs'
+                          : 'bg-amber-50/80 text-amber-800 border-amber-300/80'
+                      }`}
+                      title={ollamaStatus.online ? `Connected: ${ollamaStatus.activeModel} at ${ollamaStatus.host}` : 'Ollama not detected on port 11434'}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${ollamaStatus.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                      <span>{ollamaStatus.online ? `Active (${ollamaStatus.activeModel})` : 'AI Standby'}</span>
+                    </span>
+                  )}
                 </div>
                 <p className="text-xs text-[#475569] font-medium truncate">
                   {topic.course || 'General'} • {topic.marks} Marks • L{topic.reviewLevel || 0}

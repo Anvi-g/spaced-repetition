@@ -33,18 +33,19 @@ const explainTopic = async (req, res) => {
     }
 };
 
-// @desc    Ask a follow-up question to the local model
-// @route   POST /api/tutor/ask
+// @desc    Ask a follow-up question or doubt to the local model
+// @route   POST /api/tutor/ask or /api/tutor/doubt
 // @access  Private
 const askQuestion = async (req, res) => {
     try {
-        const { topicName, question } = req.body;
+        const { topicName, question, doubt } = req.body;
+        const queryText = (question || doubt || '').trim();
 
-        if (!topicName || !question) {
-            return res.status(400).json({ message: 'Please provide both topicName and question.' });
+        if (!topicName || !queryText) {
+            return res.status(400).json({ message: 'Please provide both topicName and a question/doubt.' });
         }
 
-        const reply = await answerTopicQuestion(topicName, question);
+        const reply = await answerTopicQuestion(topicName, queryText);
         res.status(200).json(reply);
     } catch (error) {
         res.status(500).json({ message: 'Error answering question', error: error.message });
@@ -56,7 +57,7 @@ const askQuestion = async (req, res) => {
 // @access  Private
 const gradeQuizAttempt = async (req, res) => {
     try {
-        const { topicId, question, studentAnswer, rating } = req.body;
+        const { topicId, question, studentAnswer, userAnswer, rating } = req.body;
 
         const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
         if (!topic) {
@@ -66,10 +67,11 @@ const gradeQuizAttempt = async (req, res) => {
         let score = Number(rating);
         let feedback = '';
         let idealAnswer = '';
+        const answerText = (studentAnswer || userAnswer || '').trim();
 
-        if (studentAnswer && studentAnswer.trim()) {
+        if (answerText) {
             // Student submitted written recall text -> evaluate using local AI model
-            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, studentAnswer.trim());
+            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, answerText);
             score = evaluation.grade;
             feedback = evaluation.feedback;
             idealAnswer = evaluation.idealAnswer;
@@ -154,4 +156,45 @@ const getQuizQuestion = async (req, res) => {
     }
 };
 
-module.exports = { explainTopic, askQuestion, gradeQuizAttempt, getQuizQuestion };
+// @desc    Check Ollama local AI tutor availability and installed models
+// @route   GET /api/tutor/status
+// @access  Private
+const getTutorStatus = async (req, res) => {
+    try {
+        const ollamaHost = process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
+        const modelName = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2000);
+        const tagsRes = await fetch(`${ollamaHost}/api/tags`, { signal: controller.signal });
+        clearTimeout(timeout);
+
+        if (tagsRes.ok) {
+            const data = await tagsRes.json();
+            const models = (data.models || []).map(m => m.name);
+            const modelLoaded = models.some(m => m === modelName || m.startsWith(modelName));
+            return res.status(200).json({
+                online: true,
+                host: ollamaHost,
+                activeModel: modelName,
+                modelInstalled: modelLoaded,
+                models
+            });
+        }
+        return res.status(200).json({
+            online: false,
+            host: ollamaHost,
+            activeModel: modelName,
+            message: 'Ollama service responded with error status'
+        });
+    } catch (err) {
+        return res.status(200).json({
+            online: false,
+            host: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
+            activeModel: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
+            error: err.message
+        });
+    }
+};
+
+module.exports = { explainTopic, askQuestion, gradeQuizAttempt, getQuizQuestion, getTutorStatus };
