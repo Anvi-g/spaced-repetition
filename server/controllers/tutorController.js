@@ -7,9 +7,10 @@ const { calculateNextReview } = require('../utils/spacedRepetition');
 // @access  Private
 const explainTopic = async (req, res) => {
     try {
-        const { topicId, topicName } = req.body;
+        const { topicId, topicName, course } = req.body;
 
         let name = topicName;
+        let courseName = course || 'General';
         let difficulty = 3;
         let reviewLevel = 0;
 
@@ -17,6 +18,7 @@ const explainTopic = async (req, res) => {
             const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
             if (topic) {
                 name = topic.name;
+                courseName = topic.course || courseName;
                 difficulty = topic.difficulty;
                 reviewLevel = topic.reviewLevel;
             }
@@ -26,25 +28,26 @@ const explainTopic = async (req, res) => {
             return res.status(400).json({ message: 'Please provide either a topicId or a topicName.' });
         }
 
-        const lesson = await generateTopicLesson(name, difficulty, reviewLevel);
+        const lesson = await generateTopicLesson(name, courseName, difficulty, reviewLevel);
         res.status(200).json(lesson);
     } catch (error) {
         res.status(500).json({ message: 'Error generating lesson', error: error.message });
     }
 };
 
-// @desc    Ask a follow-up question to the local model
-// @route   POST /api/tutor/ask
+// @desc    Ask a follow-up question or doubt to the local model
+// @route   POST /api/tutor/ask or POST /api/tutor/doubt
 // @access  Private
 const askQuestion = async (req, res) => {
     try {
-        const { topicName, question } = req.body;
+        const { topicName, question, doubt, course } = req.body;
+        const queryText = (question || doubt || '').trim();
 
-        if (!topicName || !question) {
-            return res.status(400).json({ message: 'Please provide both topicName and question.' });
+        if (!topicName || !queryText) {
+            return res.status(400).json({ message: 'Please provide both topicName and question/doubt.' });
         }
 
-        const reply = await answerTopicQuestion(topicName, question);
+        const reply = await answerTopicQuestion(topicName, queryText, course || 'General');
         res.status(200).json(reply);
     } catch (error) {
         res.status(500).json({ message: 'Error answering question', error: error.message });
@@ -56,7 +59,7 @@ const askQuestion = async (req, res) => {
 // @access  Private
 const gradeQuizAttempt = async (req, res) => {
     try {
-        const { topicId, question, studentAnswer, rating } = req.body;
+        const { topicId, question, studentAnswer, userAnswer, rating } = req.body;
 
         const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
         if (!topic) {
@@ -66,10 +69,11 @@ const gradeQuizAttempt = async (req, res) => {
         let score = Number(rating);
         let feedback = '';
         let idealAnswer = '';
+        const submittedText = (studentAnswer || userAnswer || '').trim();
 
-        if (studentAnswer && studentAnswer.trim()) {
+        if (submittedText) {
             // Student submitted written recall text -> evaluate using local AI model
-            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, studentAnswer.trim());
+            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, submittedText);
             score = evaluation.grade;
             feedback = evaluation.feedback;
             idealAnswer = evaluation.idealAnswer;
