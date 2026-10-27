@@ -25,6 +25,11 @@ const userSchema = new mongoose.Schema(
             required: [true, 'Please provide a password'],
             minlength: [6, 'Password must be at least 6 characters'],
             select: false // Exclude password from query results by default
+        },
+        role: {
+            type: String,
+            enum: ['student', 'admin'],
+            default: 'student'
         }
     },
     {

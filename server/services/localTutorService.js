@@ -93,6 +93,50 @@ async function queryOllama(prompt, systemPrompt, customOptions = {}) {
 }
 
 /**
+ * Robust JSON Parser with multi-layer error recovery for local LLM output
+ */
+function cleanAndParseJSON(rawStr) {
+    if (!rawStr) return null;
+    let text = rawStr.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    text = text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/i, '').trim();
+
+    // 1. Direct parse attempt
+    try {
+        return JSON.parse(text);
+    } catch (_) {}
+
+    // 2. Extract outermost JSON block
+    const firstBrace = text.indexOf('{');
+    const lastBrace = text.lastIndexOf('}');
+    if (firstBrace !== -1 && lastBrace !== -1 && lastBrace > firstBrace) {
+        const sub = text.substring(firstBrace, lastBrace + 1);
+        try {
+            return JSON.parse(sub);
+        } catch (_) {}
+    }
+
+    // 3. Strip trailing commas before closing braces/brackets
+    try {
+        const sanitized = text.replace(/,\s*([}\]])/g, '$1');
+        return JSON.parse(sanitized);
+    } catch (_) {}
+
+    // 4. Salvage cut-off array of objects (recovering completed items)
+    try {
+        const lastObjEnd = text.lastIndexOf('}');
+        if (lastObjEnd !== -1) {
+            const truncated = text.substring(0, lastObjEnd + 1);
+            if (truncated.includes('[') && !truncated.endsWith(']')) {
+                return JSON.parse(truncated + ']}');
+            }
+            return JSON.parse(truncated + '}');
+        }
+    } catch (_) {}
+
+    return null;
+}
+
+/**
  * Curated Fallback Domain Question Bank with comprehensive multi-question batteries covering the full topic
  */
 const DOMAIN_QUESTION_BANK = {
@@ -321,23 +365,21 @@ async function generateActiveRecallQuestion(topicName, course = 'General', diffi
     // 1. PRIMARY: Query local Ollama instance for dynamic, non-repeating active recall questions
     try {
         const prompt = `Topic: "${clean}" (Course: "${course}", Difficulty: ${difficulty}/5).
-Generate a comprehensive 4-question Multiple Choice active recall quiz specifically for this topic so the student is thoroughly tested.
-Test 4 distinct dimensions:
+Generate 3 high-yield Multiple Choice active recall questions for this topic testing:
 1. Core definition and internal architectural mechanism.
-2. Common student traps, subtle bugs, or misconceptions.
-3. Time/space complexity or performance/production trade-offs.
-4. Real-world scenario analysis or debugging.
+2. Common student traps or misconceptions.
+3. Edge case, complexity, or scenario analysis.
 
-Output MUST be valid JSON only with key "questions" containing an array of 4 objects:
+Output MUST be valid JSON only matching:
 {
   "questions": [
     {
-      "question": "string",
+      "question": "Clear, specific question text",
       "options": ["Option A", "Option B", "Option C", "Option D"],
       "correctIndex": 0,
-      "explanation": "string explaining why the correct option is right and others are wrong",
-      "hint": "string hint without giving away the answer directly",
-      "trap": "string common misconception"
+      "explanation": "Brief explanation of why the correct option is right",
+      "hint": "Brief conceptual hint",
+      "trap": "Common misconception"
     }
   ]
 }`;
@@ -346,15 +388,14 @@ Output MUST be valid JSON only with key "questions" containing an array of 4 obj
 
         const rawResponse = await queryOllama(prompt, systemPrompt, {
             format: 'json',
-            timeoutMs: 30000,
-            temperature: 0.75, // Temperature ensures diverse, fresh questions each time
-            num_predict: 850
+            timeoutMs: 45000,
+            temperature: 0.7,
+            num_predict: 1800
         });
 
         if (rawResponse) {
-            const cleaned = rawResponse.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-            const parsed = JSON.parse(cleaned);
-            const qList = Array.isArray(parsed.questions) ? parsed.questions : (Array.isArray(parsed) ? parsed : null);
+            const parsed = cleanAndParseJSON(rawResponse);
+            const qList = parsed && (Array.isArray(parsed.questions) ? parsed.questions : (Array.isArray(parsed) ? parsed : null));
 
             if (qList && qList.length > 0) {
                 // Sanitize and validate options & correctIndex
@@ -601,16 +642,15 @@ Generate a concise, high-yield study lesson for a CS student. Output valid JSON 
     try {
         const rawResponse = await queryOllama(prompt, systemPrompt, {
             format: 'json',
-            timeoutMs: 25000,
+            timeoutMs: 35000,
             temperature: 0.5,
-            num_predict: 650
+            num_predict: 1200
         });
 
         if (rawResponse) {
-            const cleaned = rawResponse.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-            const parsed = JSON.parse(cleaned);
+            const parsed = cleanAndParseJSON(rawResponse);
 
-            if (parsed.concept) {
+            if (parsed && parsed.concept) {
                 const lesson = {
                     status: 'online',
                     source: `Local AI Model (${OLLAMA_MODEL})`,
@@ -666,15 +706,14 @@ Output valid JSON only with keys:
     try {
         const raw = await queryOllama(prompt, systemPrompt, {
             format: 'json',
-            timeoutMs: 15000,
+            timeoutMs: 25000,
             temperature: 0.3,
-            num_predict: 400
+            num_predict: 600
         });
 
         if (raw) {
-            const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-            const parsed = JSON.parse(cleaned);
-            if (parsed.grade) {
+            const parsed = cleanAndParseJSON(raw);
+            if (parsed && parsed.grade) {
                 return {
                     grade: Math.min(5, Math.max(1, Number(parsed.grade))),
                     feedback: parsed.feedback || 'Answer evaluated.',

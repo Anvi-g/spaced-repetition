@@ -1,9 +1,10 @@
 import React from 'react';
 import { useAuth } from '../context/AuthContext';
-import { LogOut, FileUp, Plus, Brain } from 'lucide-react';
+import { LogOut, FileUp, Plus, Brain, ShieldAlert } from 'lucide-react';
 
-export default function Navbar({ onOpenUpload, onOpenAddTopic }) {
+export default function Navbar({ onOpenUpload, onOpenAddTopic, onOpenAdmin }) {
   const { user, logout } = useAuth();
+  const isAdmin = user?.role === 'admin';
 
   return (
     <header className="bg-white/75 backdrop-blur-3xl border-b border-white/80 sticky top-0 z-40 px-4 sm:px-8 py-3.5 shadow-[0_4px_24px_rgba(45,58,71,0.08)] transition-all">
@@ -31,6 +32,18 @@ export default function Navbar({ onOpenUpload, onOpenAddTopic }) {
         {/* Action Controls */}
         <div className="flex items-center gap-2.5 sm:gap-4">
           
+          {/* Admin Console Pill Button (Visible only to Admins) */}
+          {isAdmin && (
+            <button
+              onClick={onOpenAdmin}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-2xl text-xs font-bold text-[#B46A72] bg-[#B46A72]/15 hover:bg-[#B46A72]/25 border border-[#B46A72]/30 transition shadow-2xs"
+              title="Open Restricted Admin Console"
+            >
+              <ShieldAlert className="w-3.5 h-3.5 text-[#B46A72]" />
+              <span className="hidden sm:inline">Admin Console</span>
+            </button>
+          )}
+
           {/* Add Custom Topic Pill Button */}
           <button
             onClick={onOpenAddTopic}
@@ -49,10 +62,12 @@ export default function Navbar({ onOpenUpload, onOpenAddTopic }) {
             <span className="hidden md:inline">Import CHO</span> Handout
           </button>
 
-          {/* Student Account */}
+          {/* Account Profile Badge */}
           {user && (
             <div className="hidden lg:flex flex-col text-right pl-2 border-l border-[#2D3A47]/15">
-              <span className="text-[10px] uppercase font-extrabold text-[#384A5A] tracking-wider">Student</span>
+              <span className={`text-[10px] uppercase font-extrabold tracking-wider ${isAdmin ? 'text-[#8B2C35]' : 'text-[#384A5A]'}`}>
+                {isAdmin ? 'Administrator' : 'Student'}
+              </span>
               <span className="text-xs font-bold text-[#2D3A47] truncate max-w-[150px]">
                 {user.name || user.email}
               </span>
