@@ -8,6 +8,7 @@ router.use(protect);
 
 router.post('/explain', explainTopic);
 router.post('/ask', askQuestion);
+router.post('/doubt', askQuestion);
 router.post('/grade-quiz', gradeQuizAttempt);
 router.post('/quiz-question', getQuizQuestion);
 

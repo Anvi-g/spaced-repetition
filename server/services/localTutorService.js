@@ -316,26 +316,26 @@ function getStructuredFallback(topicName, difficulty = 3, reviewLevel = 0) {
 }
 
 // Generate structured study lesson with fast caching and concise output
-async function generateTopicLesson(topicName, difficulty = 3, reviewLevel = 0) {
+async function generateTopicLesson(topicName, course = 'General', difficulty = 3, reviewLevel = 0) {
     const clean = topicName.trim();
-    const cacheKey = clean.toLowerCase();
+    const cacheKey = `${clean.toLowerCase()}:${course.toLowerCase()}`;
 
     // Instant return if cached
     if (LESSON_CACHE.has(cacheKey)) {
         return LESSON_CACHE.get(cacheKey);
     }
 
-    const prompt = `Topic: "${clean}"
+    const prompt = `Topic: "${clean}" (Course: "${course}")
 Difficulty: ${difficulty}/5. Review Level: ${reviewLevel}/6.
 
-Generate a concise, high-yield study lesson for a CS student. Output valid JSON only with keys:
+Generate a concise, high-yield study lesson for a CS student studying "${clean}" in "${course}". Output valid JSON only with keys:
 - "concept": string (2 clear, punchy paragraphs explaining how the core mechanism works)
 - "codeExample": string (Concise production code snippet demonstrating the concept)
 - "traps": array of strings (2 common traps/edge-case mistakes professors test)
 - "quizQuestion": string (Specific active recall challenge question)
 - "quizKeyPoints": array of strings (2-3 points an ideal answer contains)`;
 
-    const systemPrompt = `You are an elite Computer Science professor. Teach this topic clearly and concisely with technical rigor. Output MUST be valid JSON only.`;
+    const systemPrompt = `You are a distinguished Computer Science professor specializing in "${course}". Teach "${clean}" clearly and concisely with technical rigor. Output MUST be valid JSON only.`;
 
     try {
         const rawResponse = await queryOllama(prompt, systemPrompt, {
@@ -439,16 +439,17 @@ Output valid JSON only with keys:
 const DOUBT_CACHE = new Map();
 
 // Interactive Q&A for student doubts with fast caching
-async function answerTopicQuestion(topicName, question) {
+async function answerTopicQuestion(topicName, question, course = 'General') {
     const cleanTopic = topicName.trim();
     const cleanQ = question.trim().toLowerCase();
-    const cacheKey = `${cleanTopic.toLowerCase()}:${cleanQ}`;
+    const cacheKey = `${cleanTopic.toLowerCase()}:${course.toLowerCase()}:${cleanQ}`;
 
     if (DOUBT_CACHE.has(cacheKey)) {
         return DOUBT_CACHE.get(cacheKey);
     }
 
-    const systemPrompt = `You are an expert CS professor tutoring a student on "${cleanTopic}". Answer concisely, directly, and practically in under 120 words. If code is relevant, show a 2-line snippet.`;
+    const systemPrompt = `You are an expert Computer Science professor specializing in "${course}". You are tutoring a student on "${cleanTopic}".
+Answer the student's question concisely, directly, and with rigorous technical accuracy in under 150 words. If code is relevant, provide a concise 2-3 line example.`;
 
     try {
         const response = await queryOllama(question, systemPrompt, {
