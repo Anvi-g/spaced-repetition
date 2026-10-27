@@ -7,8 +7,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "ingest-cho": "node scripts/ingestCHO.js",
-    "create-admin": "node scripts/createAdmin.js",
-    "sync-data": "node scripts/syncData.js"
+    "create-admin": "node scripts/createAdmin.js"
   },
   "keywords": [
     "spaced-repetition",
