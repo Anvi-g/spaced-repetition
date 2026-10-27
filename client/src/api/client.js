@@ -3,7 +3,7 @@ import { getCookie, removeCookie } from '../utils/cookieStorage';
 
 const api = axios.create({
   baseURL: '/api',
-  timeout: 10000,
+  timeout: 30000,
   withCredentials: true // send and receive cookies with requests
 });
 

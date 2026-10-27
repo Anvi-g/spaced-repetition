@@ -8,7 +8,6 @@ import ReviewModal from '../components/ReviewModal';
 import HandoutUploader from '../components/HandoutUploader';
 import LocalTutorDrawer from '../components/LocalTutorDrawer';
 import AddTopicModal from '../components/AddTopicModal';
-import FocusPomodoroBar from '../components/FocusPomodoroBar';
 import SanctuaryBackground from '../components/SanctuaryBackground';
 import AdminModal from '../components/AdminModal';
 import {
@@ -480,11 +479,6 @@ Localhost: http://localhost:3000`;
       {/* Main Container */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 z-10">
         
-        {/* Floating Focus Pomodoro Bar */}
-        <div className="w-full max-w-4xl mx-auto">
-          <FocusPomodoroBar />
-        </div>
-
         {/* Bento Grid: Left Column (Stats & Milestones) + Right Column (Hero & Cards) */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           

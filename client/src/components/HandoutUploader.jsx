@@ -16,21 +16,51 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
   const [file, setFile] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const [previewData, setPreviewData] = useState(null);
   const [selectedTopics, setSelectedTopics] = useState({});
   const [weakAreas, setWeakAreas] = useState({});
   const [importedSummary, setImportedSummary] = useState(null);
   const fileInputRef = useRef(null);
 
+  const isPdf = (f) => f && (f.type === 'application/pdf' || f.name?.toLowerCase().endsWith('.pdf'));
+
   // File selection
   const handleFileChange = (e) => {
-    const selected = e.target.files[0];
-    if (selected && selected.type === 'application/pdf') {
+    const selected = e.target.files?.[0];
+    if (isPdf(selected)) {
       setFile(selected);
       setError('');
       extractPdfChecklist(selected);
-    } else {
-      setError('Please select a valid PDF course handout.');
+    } else if (selected) {
+      setError('Please select a valid PDF course handout (.pdf).');
+    }
+  };
+
+  // Drag and drop handlers
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  };
+
+  const handleDragLeave = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+    const droppedFile = e.dataTransfer.files?.[0];
+    if (isPdf(droppedFile)) {
+      setFile(droppedFile);
+      setError('');
+      extractPdfChecklist(droppedFile);
+    } else if (droppedFile) {
+      setError('Please drop a valid PDF course handout (.pdf).');
     }
   };
 
@@ -47,11 +77,10 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
 
     const formData = new FormData();
     formData.append('handout', uploadFile);
-    formData.append('pdf', uploadFile);
 
     try {
       const res = await api.post('/syllabus/upload-pdf', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' }
+        timeout: 60000
       });
 
       const topicsList = res.data.topics || res.data.checklist || [];
@@ -348,7 +377,14 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
             <div className="space-y-4">
               <div
                 onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-[#B46A72]/30 hover:border-[#B46A72] rounded-3xl p-8 text-center cursor-pointer bg-white/18 backdrop-blur-md hover:bg-white/28 transition group shadow-inner"
+                onDragOver={handleDragOver}
+                onDragLeave={handleDragLeave}
+                onDrop={handleDrop}
+                className={`border-2 border-dashed rounded-3xl p-8 text-center cursor-pointer backdrop-blur-md transition group shadow-inner ${
+                  isDragging
+                    ? 'border-[#B46A72] bg-[#F7C8D3]/30 scale-[1.01]'
+                    : 'border-[#B46A72]/30 hover:border-[#B46A72] bg-white/18 hover:bg-white/28'
+                }`}
               >
                 <input
                   type="file"

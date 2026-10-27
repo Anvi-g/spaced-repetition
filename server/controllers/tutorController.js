@@ -7,9 +7,10 @@ const { calculateNextReview } = require('../utils/spacedRepetition');
 // @access  Private
 const explainTopic = async (req, res) => {
     try {
-        const { topicId, topicName } = req.body;
+        const { topicId, topicName, course } = req.body;
 
         let name = topicName;
+        let courseName = course || 'General';
         let difficulty = 3;
         let reviewLevel = 0;
 
@@ -17,6 +18,7 @@ const explainTopic = async (req, res) => {
             const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
             if (topic) {
                 name = topic.name;
+                courseName = topic.course || courseName;
                 difficulty = topic.difficulty;
                 reviewLevel = topic.reviewLevel;
             }
@@ -26,7 +28,7 @@ const explainTopic = async (req, res) => {
             return res.status(400).json({ message: 'Please provide either a topicId or a topicName.' });
         }
 
-        const lesson = await generateTopicLesson(name, difficulty, reviewLevel);
+        const lesson = await generateTopicLesson(name, courseName, difficulty, reviewLevel);
         res.status(200).json(lesson);
     } catch (error) {
         res.status(500).json({ message: 'Error generating lesson', error: error.message });
@@ -34,18 +36,18 @@ const explainTopic = async (req, res) => {
 };
 
 // @desc    Ask a follow-up question or doubt to the local model
-// @route   POST /api/tutor/ask or /api/tutor/doubt
+// @route   POST /api/tutor/ask or POST /api/tutor/doubt
 // @access  Private
 const askQuestion = async (req, res) => {
     try {
-        const { topicName, question, doubt } = req.body;
+        const { topicName, question, doubt, course } = req.body;
         const queryText = (question || doubt || '').trim();
 
         if (!topicName || !queryText) {
             return res.status(400).json({ message: 'Please provide both topicName and a question/doubt.' });
         }
 
-        const reply = await answerTopicQuestion(topicName, queryText);
+        const reply = await answerTopicQuestion(topicName, queryText, course || 'General');
         res.status(200).json(reply);
     } catch (error) {
         res.status(500).json({ message: 'Error answering question', error: error.message });
@@ -67,11 +69,11 @@ const gradeQuizAttempt = async (req, res) => {
         let score = Number(rating);
         let feedback = '';
         let idealAnswer = '';
-        const answerText = (studentAnswer || userAnswer || '').trim();
+        const submittedText = (studentAnswer || userAnswer || '').trim();
 
-        if (answerText) {
+        if (submittedText) {
             // Student submitted written recall text -> evaluate using local AI model
-            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, answerText);
+            const evaluation = await gradeStudentAnswer(topic.name, question || topic.name, submittedText);
             score = evaluation.grade;
             feedback = evaluation.feedback;
             idealAnswer = evaluation.idealAnswer;
@@ -152,7 +154,12 @@ const getQuizQuestion = async (req, res) => {
         const quizData = await generateActiveRecallQuestion(name, courseName, diff, forceRefresh);
         res.status(200).json(quizData);
     } catch (error) {
-        res.status(500).json({ message: 'Error generating quiz question', error: error.message });
+        console.error('Quiz generation error:', error.message);
+        const safeName = req.body?.topicName || 'this topic';
+        res.status(503).json({
+            message: `Unable to generate recall questions for "${safeName}". Local AI model (Ollama) is offline or timed out.`,
+            error: error.message
+        });
     }
 };
 

@@ -63,13 +63,17 @@ export default function LocalTutorDrawer({
     setLoadingExplain(true);
     setErrorExplain('');
     try {
-      const res = await api.post('/tutor/explain', {
-        topicId: topic._id,
-        topicName: topic.name,
-        course: topic.course || 'General',
-        difficulty: topic.difficulty || 3,
-        module: topic.module || 'General'
-      });
+      const res = await api.post(
+        '/tutor/explain',
+        {
+          topicId: topic._id,
+          topicName: topic.name,
+          course: topic.course || 'General',
+          difficulty: topic.difficulty || 3,
+          module: topic.module || 'General'
+        },
+        { timeout: 45000 }
+      );
       setLessonData(res.data);
     } catch (err) {
       console.error('Explanation fetch failed:', err);
@@ -108,12 +112,16 @@ export default function LocalTutorDrawer({
     setLoadingDoubt(true);
 
     try {
-      const res = await api.post('/tutor/doubt', {
-        topicName: topic.name,
-        course: topic.course,
-        doubt: textToSend,
-        question: textToSend
-      });
+      const res = await api.post(
+        '/tutor/doubt',
+        {
+          topicName: topic.name,
+          course: topic.course,
+          doubt: textToSend,
+          question: textToSend
+        },
+        { timeout: 45000 }
+      );
 
       const tutorResponse = {
         sender: 'tutor',
@@ -147,12 +155,16 @@ export default function LocalTutorDrawer({
     setGradeResult(null);
 
     try {
-      const res = await api.post('/tutor/grade-quiz', {
-        topicId: topic._id,
-        userAnswer: quizAnswer.trim(),
-        studentAnswer: quizAnswer.trim(),
-        question: currentQuizQuestion
-      });
+      const res = await api.post(
+        '/tutor/grade-quiz',
+        {
+          topicId: topic._id,
+          userAnswer: quizAnswer.trim(),
+          studentAnswer: quizAnswer.trim(),
+          question: currentQuizQuestion
+        },
+        { timeout: 45000 }
+      );
 
       setGradeResult(res.data);
       if (res.data.topic && onTopicUpdated) {

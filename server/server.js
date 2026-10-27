@@ -56,8 +56,18 @@ server.on('error', (err) => {
     }
 });
 
-process.on('SIGTERM', () => {
-    server.close(() => process.exit(0));
+const gracefulShutdown = () => {
+    server.close(() => {
+        process.exit(0);
+    });
+};
+
+process.on('SIGINT', gracefulShutdown);
+process.on('SIGTERM', gracefulShutdown);
+process.once('SIGUSR2', () => {
+    server.close(() => {
+        process.kill(process.pid, 'SIGUSR2');
+    });
 });
 
 

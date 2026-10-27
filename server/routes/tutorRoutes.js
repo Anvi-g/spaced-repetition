@@ -9,7 +9,7 @@ router.use(protect);
 router.get('/status', getTutorStatus);
 router.post('/explain', explainTopic);
 router.post('/ask', askQuestion);
-router.post('/doubt', askQuestion); // Matches client api.post('/tutor/doubt')
+router.post('/doubt', askQuestion);
 router.post('/grade-quiz', gradeQuizAttempt);
 router.post('/quiz-question', getQuizQuestion);
 

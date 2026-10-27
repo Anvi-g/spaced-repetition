@@ -75,13 +75,17 @@ export default function ReviewModal({
     setError('');
 
     try {
-      const res = await api.post('/tutor/quiz-question', {
-        topicId: activeTopic._id,
-        topicName: activeTopic.name,
-        course: activeTopic.course,
-        difficulty: activeTopic.difficulty,
-        refresh: isRefresh
-      });
+      const res = await api.post(
+        '/tutor/quiz-question',
+        {
+          topicId: activeTopic._id,
+          topicName: activeTopic.name,
+          course: activeTopic.course,
+          difficulty: activeTopic.difficulty,
+          refresh: isRefresh
+        },
+        { timeout: 65000 }
+      );
 
       const data = res.data;
       let qList = Array.isArray(data.questions) && data.questions.length > 0 ? data.questions : [data];
@@ -106,7 +110,8 @@ export default function ReviewModal({
       setQuestions(qList);
     } catch (err) {
       console.error('Failed to fetch active recall battery:', err);
-      setError('Unable to load recall quiz. Reverting to core topic review.');
+      setQuestions([]);
+      setError(err.response?.data?.message || err.message || 'Unable to load recall quiz. Please ensure local Ollama AI is running.');
     } finally {
       setLoadingQuiz(false);
     }
@@ -437,7 +442,27 @@ export default function ReviewModal({
               <Loader2 className="w-8 h-8 text-[#8B2C35] animate-spin mx-auto" />
               <p className="text-xs text-[#475569] font-medium">Generating full-topic questions from curriculum...</p>
             </div>
-          ) : quizMode === 'mcq' && activeQuestion ? (
+          ) : !activeQuestion ? (
+            <div className="py-12 text-center space-y-4">
+              <div className="w-12 h-12 rounded-full bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] mx-auto flex items-center justify-center">
+                <AlertCircle className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h4 className="text-sm font-bold text-[#2D3A47]">Quiz Questions Unavailable</h4>
+                <p className="text-xs text-[#6E7C8A] max-w-sm mx-auto">
+                  {error || 'Unable to generate questions from Ollama AI for this topic.'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => fetchDynamicQuestions(topic, true)}
+                className="pill-btn-primary px-5 py-2 text-xs font-semibold text-[#FFF7E6] shadow-sm transition inline-flex items-center gap-1.5"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Retry AI Generation</span>
+              </button>
+            </div>
+          ) : quizMode === 'mcq' ? (
             /* MCQ QUESTION BATTERY VIEW */
             <div className="space-y-4">
               
