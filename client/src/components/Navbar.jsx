@@ -47,10 +47,12 @@ export default function Navbar({ onOpenUpload, onOpenAddTopic, onOpenAdmin }) {
           {/* Add Custom Topic Pill Button */}
           <button
             onClick={onOpenAddTopic}
-            className="hidden sm:inline-flex items-center gap-1.5 pill-btn-secondary px-4 py-2 text-xs font-semibold text-[#2D3A47] hover:text-[#B46A72] transition"
+            aria-label="Add Topic"
+            title="Add Topic"
+            className="inline-flex items-center gap-1.5 pill-btn-secondary px-2.5 sm:px-4 py-2 text-xs font-semibold text-[#2D3A47] hover:text-[#B46A72] transition"
           >
             <Plus className="w-4 h-4 text-[#B46A72]" />
-            Add Topic
+            <span className="hidden sm:inline">Add Topic</span>
           </button>
 
           {/* Import Handout Pill Button (Rosewood) */}
