@@ -34,13 +34,16 @@ import {
   ArrowRight,
   Coffee,
   SlidersHorizontal,
-  Sparkles
+  Sparkles,
+  AlertCircle,
+  RotateCcw
 } from 'lucide-react';
 
 export default function Dashboard() {
   const { user } = useAuth();
   const [topics, setTopics] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState('all'); // 'all' | 'due' | 'mastered' | 'new'
   const [selectedCourse, setSelectedCourse] = useState('all');
@@ -126,11 +129,14 @@ export default function Dashboard() {
 
   // Load topics from server
   const fetchTopics = async () => {
+    setLoading(true);
+    setFetchError('');
     try {
       const res = await api.get('/topics');
       setTopics(res.data.topics || []);
     } catch (err) {
       console.error('Failed to fetch topics:', err);
+      setFetchError(err.response?.data?.message || 'Unable to load your syllabus topics. Please check that the backend is running.');
     } finally {
       setLoading(false);
     }
@@ -1093,6 +1099,19 @@ Localhost: http://localhost:3000`;
               <div className="py-24 text-center space-y-3">
                 <Loader2 className="w-8 h-8 text-[#8B2C35] animate-spin mx-auto" />
                 <p className="text-xs text-[#475569] font-medium">Loading your syllabus queue...</p>
+              </div>
+            ) : fetchError ? (
+              <div className="glass-panel rounded-3xl p-8 text-center space-y-3 border border-[#FCA5A5] bg-[#FEF2F2]/80">
+                <AlertCircle className="w-7 h-7 text-[#DC2626] mx-auto" />
+                <p className="text-xs font-semibold text-[#991B1B]">{fetchError}</p>
+                <button
+                  type="button"
+                  onClick={fetchTopics}
+                  className="inline-flex items-center gap-1.5 pill-btn-primary px-4 py-2 text-xs font-semibold text-[#FFF7E6] shadow-sm transition"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
               </div>
             ) : cardViewMode === 'sequence' ? (
               /* Sequence Mode View: SEPARATE SEQUENCE FOR EACH SUBJECT (BEE, DNN, etc.) */
