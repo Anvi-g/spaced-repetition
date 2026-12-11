@@ -40,12 +40,22 @@ export default function LocalTutorDrawer({
   const [chatHistory, setChatHistory] = useState([]);
   const [doubtInput, setDoubtInput] = useState('');
   const [loadingDoubt, setLoadingDoubt] = useState(false);
+  const [ollamaStatus, setOllamaStatus] = useState(null);
 
   // Recall quiz state
   const [quizAnswer, setQuizAnswer] = useState('');
   const [grading, setGrading] = useState(false);
   const [gradeResult, setGradeResult] = useState(null);
   const [showHint, setShowHint] = useState(false);
+
+  // Check Ollama status
+  useEffect(() => {
+    if (isOpen) {
+      api.get('/tutor/status')
+        .then((res) => setOllamaStatus(res.data))
+        .catch(() => setOllamaStatus({ online: false }));
+    }
+  }, [isOpen]);
 
   // Fetch structured explanation on open or topic switch
   const fetchExplanation = async () => {
@@ -115,7 +125,7 @@ export default function LocalTutorDrawer({
 
       const tutorResponse = {
         sender: 'tutor',
-        text: res.data.answer || 'I could not synthesize an answer at this time.',
+        text: res.data.answer || res.data.reply || 'I could not synthesize an answer at this time.',
         links: res.data.links || null,
         source: res.data.source || 'Local AI'
       };
@@ -123,11 +133,12 @@ export default function LocalTutorDrawer({
       setChatHistory((prev) => [...prev, tutorResponse]);
     } catch (err) {
       console.error('Doubt failed:', err);
+      const errMsg = err.response?.data?.message || 'Unable to reach local AI tutor. Please check Ollama server status.';
       setChatHistory((prev) => [
         ...prev,
         {
           sender: 'tutor',
-          text: err.response?.data?.message || 'Unable to reach local AI tutor. Please check Ollama server status.'
+          text: errMsg
         }
       ]);
     } finally {
@@ -188,7 +199,7 @@ export default function LocalTutorDrawer({
           {/* Header */}
           <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#B46A72] shadow-xs flex-shrink-0">
+              <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#8B2C35] shadow-xs flex-shrink-0">
                 <Brain className="w-5 h-5" />
               </div>
               <div className="min-w-0">
@@ -196,11 +207,24 @@ export default function LocalTutorDrawer({
                   <h3 className="text-sm font-serif font-bold text-[#2D3A47] leading-tight truncate max-w-[200px] sm:max-w-[280px]">
                     {topic.name}
                   </h3>
-                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/30 text-[#B46A72] border border-[#B46A72]/20 font-semibold flex-shrink-0">
+                  <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/30 text-[#8B2C35] border border-[#B46A72]/20 font-semibold flex-shrink-0">
                     AI Tutor
                   </span>
+                  {ollamaStatus && (
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-[10px] px-2.5 py-0.5 rounded-full border font-semibold flex-shrink-0 transition-all ${
+                        ollamaStatus.online
+                          ? 'bg-emerald-50/80 text-emerald-800 border-emerald-300/80 shadow-2xs'
+                          : 'bg-amber-50/80 text-amber-800 border-amber-300/80'
+                      }`}
+                      title={ollamaStatus.online ? `Connected: ${ollamaStatus.activeModel} at ${ollamaStatus.host}` : 'Ollama not detected on port 11434'}
+                    >
+                      <span className={`w-1.5 h-1.5 rounded-full ${ollamaStatus.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
+                      <span>{ollamaStatus.online ? `Active (${ollamaStatus.activeModel})` : 'AI Standby'}</span>
+                    </span>
+                  )}
                 </div>
-                <p className="text-xs text-[#6E7C8A] truncate">
+                <p className="text-xs text-[#475569] font-medium truncate">
                   {topic.course || 'General'} • {topic.marks} Marks • L{topic.reviewLevel || 0}
                 </p>
               </div>
@@ -208,7 +232,7 @@ export default function LocalTutorDrawer({
 
             <button
               onClick={onClose}
-              className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition flex-shrink-0"
+              className="text-[#475569] hover:text-[#1E293B] p-1.5 rounded-full hover:bg-white/40 transition flex-shrink-0"
             >
               <X className="w-4 h-4" />
             </button>
@@ -220,8 +244,8 @@ export default function LocalTutorDrawer({
               onClick={() => setActiveTab('concept')}
               className={`py-3 px-3 sm:px-4 border-b-2 flex items-center gap-1.5 transition flex-shrink-0 ${
                 activeTab === 'concept'
-                  ? 'border-[#B46A72] text-[#B46A72] font-bold'
-                  : 'border-transparent text-[#6E7C8A] hover:text-[#2D3A47]'
+                  ? 'border-[#8B2C35] text-[#8B2C35] font-bold'
+                  : 'border-transparent text-[#475569] hover:text-[#1E293B]'
               }`}
             >
               <BookOpen className="w-3.5 h-3.5" />
@@ -232,14 +256,14 @@ export default function LocalTutorDrawer({
               onClick={() => setActiveTab('doubt')}
               className={`py-3 px-3 sm:px-4 border-b-2 flex items-center gap-1.5 transition flex-shrink-0 ${
                 activeTab === 'doubt'
-                  ? 'border-[#B46A72] text-[#B46A72] font-bold'
-                  : 'border-transparent text-[#6E7C8A] hover:text-[#2D3A47]'
+                  ? 'border-[#8B2C35] text-[#8B2C35] font-bold'
+                  : 'border-transparent text-[#475569] hover:text-[#1E293B]'
               }`}
             >
               <HelpCircle className="w-3.5 h-3.5" />
               <span>Doubt / Q&A</span>
               {chatHistory.length > 0 && (
-                <span className="px-1.5 py-0.2 bg-[#F7C8D3]/40 text-[#B46A72] rounded-full text-[10px] font-bold">
+                <span className="px-1.5 py-0.2 bg-[#F7C8D3]/40 text-[#8B2C35] rounded-full text-[10px] font-bold">
                   {chatHistory.length}
                 </span>
               )}
@@ -249,8 +273,8 @@ export default function LocalTutorDrawer({
               onClick={() => setActiveTab('recall')}
               className={`py-3 px-3 sm:px-4 border-b-2 flex items-center gap-1.5 transition flex-shrink-0 ${
                 activeTab === 'recall'
-                  ? 'border-[#B46A72] text-[#B46A72] font-bold'
-                  : 'border-transparent text-[#6E7C8A] hover:text-[#2D3A47]'
+                  ? 'border-[#8B2C35] text-[#8B2C35] font-bold'
+                  : 'border-transparent text-[#475569] hover:text-[#1E293B]'
               }`}
             >
               <Award className="w-3.5 h-3.5" />
@@ -270,12 +294,12 @@ export default function LocalTutorDrawer({
                 
                 {loadingExplain && (
                   <div className="py-20 flex flex-col items-center justify-center text-center space-y-3">
-                    <Loader2 className="w-8 h-8 text-[#B46A72] animate-spin" />
+                    <Loader2 className="w-8 h-8 text-[#8B2C35] animate-spin" />
                     <div>
                       <p className="text-sm font-serif font-bold text-[#2D3A47]">
                         Generating structured lesson with Local AI...
                       </p>
-                      <p className="text-xs text-[#6E7C8A]">
+                      <p className="text-xs text-[#475569] font-medium">
                         Synthesizing core intuition, code blueprints & exam gotchas
                       </p>
                     </div>
@@ -283,12 +307,21 @@ export default function LocalTutorDrawer({
                 )}
 
                 {errorExplain && (
-                  <div className="p-4 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-start gap-2.5">
-                    <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#B46A72]" />
-                    <div>
-                      <strong className="block font-bold">AI Tutor Offline</strong>
-                      <span>{errorExplain}</span>
+                  <div className="p-4 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs flex items-start justify-between gap-3 shadow-sm">
+                    <div className="flex items-start gap-2.5">
+                      <AlertTriangle className="w-5 h-5 flex-shrink-0 mt-0.5 text-[#DC2626]" />
+                      <div className="space-y-1">
+                        <strong className="block font-bold text-[#991B1B] text-sm tracking-tight">AI Tutor Offline</strong>
+                        <p className="text-[#7F1D1D] font-medium leading-relaxed">{errorExplain}</p>
+                      </div>
                     </div>
+                    <button
+                      onClick={fetchExplanation}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#991B1B] hover:text-[#7F1D1D] px-3 py-1.5 rounded-full bg-white border border-[#FCA5A5] hover:bg-red-50 transition shadow-xs flex-shrink-0"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Retry
+                    </button>
                   </div>
                 )}
 
@@ -296,14 +329,14 @@ export default function LocalTutorDrawer({
                   <div className="space-y-4">
                     
                     {/* Model Source Badge & Refresh */}
-                    <div className="flex items-center justify-between text-[11px] text-[#6E7C8A]">
-                      <span className="flex items-center gap-1.5 font-bold text-[#B46A72]">
+                    <div className="flex items-center justify-between text-[11px] text-[#475569] font-medium">
+                      <span className="flex items-center gap-1.5 font-bold text-[#8B2C35]">
                         <Sparkles className="w-3.5 h-3.5" />
                         {lessonData.source || 'Local AI Tutor'}
                       </span>
                       <button
                         onClick={fetchExplanation}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#B46A72] hover:text-[#9e535b] px-2.5 py-1 rounded-full glass-block glass-block-hover border border-white/40 transition shadow-xs"
+                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8B2C35] hover:text-[#6e1e26] px-2.5 py-1 rounded-full glass-block glass-block-hover border border-white/40 transition shadow-xs"
                       >
                         <RefreshCw className="w-3 h-3" />
                         Regenerate
@@ -312,8 +345,8 @@ export default function LocalTutorDrawer({
 
                     {/* Section 1: Core Concept Card */}
                     <div className="glass-block rounded-3xl p-5 space-y-2 shadow-xs">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#B46A72] flex items-center gap-1.5">
-                        <BookOpen className="w-3.5 h-3.5 text-[#B46A72]" />
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-[#8B2C35] flex items-center gap-1.5">
+                        <BookOpen className="w-3.5 h-3.5 text-[#8B2C35]" />
                         Core Concept & Mechanism
                       </h4>
                       <p className="text-xs text-[#2D3A47] leading-relaxed whitespace-pre-wrap">
@@ -345,16 +378,16 @@ export default function LocalTutorDrawer({
 
                     {/* Section 3: Exam Gotchas & Common Traps */}
                     {lessonData.traps && lessonData.traps.length > 0 && (
-                      <div className="bg-[#F7C8D3]/25 border border-[#B46A72]/30 rounded-3xl p-4 space-y-2">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#B46A72] flex items-center gap-1.5">
-                          <AlertTriangle className="w-3.5 h-3.5 text-[#B46A72]" />
+                      <div className="bg-[#FEF2F2] border border-[#FCA5A5]/60 rounded-3xl p-4 space-y-2">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[#991B1B] flex items-center gap-1.5">
+                          <AlertTriangle className="w-3.5 h-3.5 text-[#DC2626]" />
                           Common Exam Traps & Gotchas
                         </h4>
-                        <ul className="space-y-1.5 text-xs text-[#B46A72]">
+                        <ul className="space-y-1.5 text-xs text-[#2D3A47]">
                           {lessonData.traps.map((trap, idx) => (
                             <li key={idx} className="flex items-start gap-2">
-                              <span className="font-bold">•</span>
-                              <span>{trap}</span>
+                              <span className="font-bold text-[#DC2626]">•</span>
+                              <span className="font-medium">{trap}</span>
                             </li>
                           ))}
                         </ul>
@@ -364,14 +397,14 @@ export default function LocalTutorDrawer({
                     {/* Section 4: Verified Developer Links */}
                     {lessonData.links && (
                       <div className="p-3.5 rounded-2xl glass-block flex items-center justify-between gap-3 text-xs shadow-xs">
-                        <span className="text-[#6E7C8A] font-medium">Verified Documentation:</span>
+                        <span className="text-[#475569] font-semibold">Verified Documentation:</span>
                         <div className="flex items-center gap-2">
                           {lessonData.links.geeksforgeeks && (
                             <a
                               href={lessonData.links.geeksforgeeks}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/40 text-[#B46A72] hover:bg-[#F7C8D3]/30 border border-white/60 text-[11px] font-semibold transition"
+                              className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/40 text-[#8B2C35] hover:bg-[#F7C8D3]/30 border border-white/60 text-[11px] font-semibold transition"
                             >
                               <span>GeeksforGeeks</span>
                               <ExternalLink className="w-3 h-3" />
@@ -399,7 +432,7 @@ export default function LocalTutorDrawer({
                         className="w-full py-2.5 rounded-full pill-btn-secondary text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-xs"
                       >
                         <span>Test Recall on this Topic</span>
-                        <ChevronRight className="w-3.5 h-3.5 text-[#B46A72]" />
+                        <ChevronRight className="w-3.5 h-3.5 text-[#8B2C35]" />
                       </button>
                     </div>
 
@@ -415,7 +448,7 @@ export default function LocalTutorDrawer({
                 
                 {/* Pre-suggested quick doubt chips */}
                 <div className="space-y-1.5 flex-shrink-0">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#6E7C8A] block">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2D3A47] block">
                     Quick Doubt Suggestions:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -429,7 +462,7 @@ export default function LocalTutorDrawer({
                         key={chip}
                         type="button"
                         onClick={() => handleAskDoubt(chip)}
-                        className="text-[10px] px-3 py-1 rounded-full glass-block glass-block-hover border border-white/60 hover:border-[#B46A72] text-[#6E7C8A] hover:text-[#B46A72] transition shadow-xs"
+                        className="text-[10px] px-3 py-1 rounded-full glass-block glass-block-hover border border-white/70 hover:border-[#8B2C35] text-[#2D3A47] hover:text-[#8B2C35] transition shadow-xs font-semibold"
                       >
                         {chip}
                       </button>
@@ -440,12 +473,12 @@ export default function LocalTutorDrawer({
                 {/* Chat History Flow */}
                 <div className="space-y-3 flex-1 min-h-[160px] overflow-y-auto pr-1">
                   {chatHistory.length === 0 ? (
-                    <div className="py-14 text-center text-[#6E7C8A] space-y-2">
-                      <MessageSquare className="w-8 h-8 mx-auto text-[#B46A72]/40" />
+                    <div className="py-14 text-center text-[#475569] space-y-2">
+                      <MessageSquare className="w-8 h-8 mx-auto text-[#8B2C35]/40" />
                       <p className="text-xs font-serif font-bold text-[#2D3A47]">
                         Ask any doubt regarding {topic.name}
                       </p>
-                      <p className="text-[11px] text-[#6E7C8A] max-w-xs mx-auto">
+                      <p className="text-[11px] text-[#475569] max-w-xs mx-auto">
                         Your local AI tutor will explain edge cases, algorithm mechanics, and exam questions.
                       </p>
                     </div>
@@ -469,7 +502,7 @@ export default function LocalTutorDrawer({
                                 href={msg.links.geeksforgeeks}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[#B46A72] hover:underline flex items-center gap-1 font-semibold"
+                                className="text-[#8B2C35] hover:underline flex items-center gap-1 font-semibold"
                               >
                                 View GeeksforGeeks Tutorial <ExternalLink className="w-3 h-3" />
                               </a>
@@ -481,7 +514,7 @@ export default function LocalTutorDrawer({
                   )}
 
                   {loadingDoubt && (
-                    <div className="flex items-center gap-2 text-xs text-[#B46A72] p-2">
+                    <div className="flex items-center gap-2 text-xs text-[#8B2C35] p-2 font-medium">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
                       <span>Local AI tutor is generating answer...</span>
                     </div>
@@ -501,7 +534,7 @@ export default function LocalTutorDrawer({
                     value={doubtInput}
                     onChange={(e) => setDoubtInput(e.target.value)}
                     placeholder={`Ask doubt about ${topic.name}...`}
-                    className="flex-1 glass-block border border-white/60 rounded-full px-4 py-2 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] shadow-xs"
+                    className="flex-1 glass-block border border-white/70 rounded-full px-4 py-2.5 text-xs font-semibold text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] focus:ring-1 focus:ring-[#8B2C35]/25 shadow-xs"
                   />
                   <button
                     type="submit"
@@ -521,14 +554,14 @@ export default function LocalTutorDrawer({
                 {/* Specific Challenge Question */}
                 <div className="glass-block rounded-3xl p-4 space-y-2 shadow-xs">
                   <div className="flex items-center justify-between text-[10px]">
-                    <span className="font-bold uppercase tracking-wider text-[#B46A72] flex items-center gap-1">
+                    <span className="font-bold uppercase tracking-wider text-[#8B2C35] flex items-center gap-1">
                       <Flame className="w-3.5 h-3.5" />
                       Topic-Specific Active Recall Challenge
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowHint(!showHint)}
-                      className="text-[#B46A72] hover:text-[#9e535b] font-semibold flex items-center gap-1"
+                      className="text-[#8B2C35] hover:text-[#6e1e26] font-semibold flex items-center gap-1"
                     >
                       <Lightbulb className="w-3.5 h-3.5" />
                       {showHint ? 'Hide Hint' : 'Show Hint'}
@@ -540,12 +573,12 @@ export default function LocalTutorDrawer({
                   </p>
 
                   {showHint && (
-                    <div className="p-2.5 rounded-2xl bg-[#F7C8D3]/25 border border-[#B46A72]/30 text-[11px] text-[#B46A72]">
+                    <div className="p-2.5 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5]/60 text-[11px] text-[#991B1B] font-medium">
                       💡 <strong>Hint:</strong> Focus on the underlying runtime mechanism, data structure changes, and boundary condition failures.
                     </div>
                   )}
 
-                  <p className="text-[11px] text-[#6E7C8A]">
+                  <p className="text-[11px] text-[#475569] font-medium">
                     Type your explanation from memory. The local AI will grade your recall depth and automatically calculate your next SuperMemo SM-2 interval!
                   </p>
                 </div>
@@ -557,7 +590,7 @@ export default function LocalTutorDrawer({
                     value={quizAnswer}
                     onChange={(e) => setQuizAnswer(e.target.value)}
                     placeholder="Type your recalled explanation or key points here..."
-                    className="w-full glass-block border border-white/60 rounded-2xl p-3.5 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] leading-relaxed shadow-xs"
+                    className="w-full glass-block border border-white/70 rounded-2xl p-3.5 text-xs font-medium text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] focus:ring-1 focus:ring-[#8B2C35]/25 leading-relaxed shadow-xs"
                   />
 
                   <button
@@ -583,7 +616,10 @@ export default function LocalTutorDrawer({
                 {gradeResult && (
                   <div className="p-4 rounded-3xl glass-block border border-white/45 space-y-3 animate-in fade-in duration-200 shadow-sm">
                     {gradeResult.error ? (
-                      <div className="text-xs text-[#B46A72]">{gradeResult.error}</div>
+                      <div className="p-3 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs font-medium flex items-center gap-2">
+                        <AlertTriangle className="w-4 h-4 text-[#DC2626] flex-shrink-0" />
+                        <span>{gradeResult.error}</span>
+                      </div>
                     ) : (
                       <>
                         <div className="flex items-center justify-between pb-2 border-b border-[#2D3A47]/10">
@@ -595,7 +631,7 @@ export default function LocalTutorDrawer({
 
                         {/* Feedback from AI */}
                         <div className="text-xs text-[#2D3A47] leading-relaxed glass-block p-3 rounded-2xl border border-white/60">
-                          <strong className="block text-[#B46A72] text-[10px] font-semibold uppercase tracking-wider mb-1">
+                          <strong className="block text-[#8B2C35] text-[10px] font-semibold uppercase tracking-wider mb-1">
                             Constructive Feedback:
                           </strong>
                           {gradeResult.feedback}
@@ -604,7 +640,7 @@ export default function LocalTutorDrawer({
                         {/* Ideal Answer Criteria */}
                         {gradeResult.idealAnswer && (
                           <div className="text-xs text-[#2D3A47] leading-relaxed glass-block p-3 rounded-2xl border border-[#B46A72]/30">
-                            <strong className="block text-[#B46A72] text-[10px] font-semibold uppercase tracking-wider mb-1">
+                            <strong className="block text-[#8B2C35] text-[10px] font-semibold uppercase tracking-wider mb-1">
                               Model Answer Criteria:
                             </strong>
                             {gradeResult.idealAnswer}

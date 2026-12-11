@@ -274,7 +274,7 @@ export default function ReviewModal({
         {/* Header with Mode Switcher & Close */}
         <div className="px-5 py-3.5 sm:px-6 sm:py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#B46A72] shadow-xs flex-shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#8B2C35] shadow-xs flex-shrink-0">
               <Brain className="w-5 h-5" />
             </div>
             <div>
@@ -288,12 +288,12 @@ export default function ReviewModal({
                     Ollama AI
                   </span>
                 ) : (
-                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/40 text-[#6E7C8A] border border-white/60 font-medium">
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/40 text-[#475569] border border-white/60 font-medium">
                     Knowledge Bank
                   </span>
                 )}
               </div>
-              <p className="text-xs text-[#6E7C8A] truncate max-w-[220px]">
+              <p className="text-xs text-[#475569] font-medium truncate max-w-[220px]">
                 {topic.name} ({topic.course || 'General'})
               </p>
             </div>
@@ -306,9 +306,9 @@ export default function ReviewModal({
               disabled={loadingQuiz}
               onClick={() => fetchDynamicQuestions(topic, true)}
               title="Generate fresh active recall questions with local Ollama AI"
-              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold text-[#B46A72] glass-block-hover bg-white/50 border border-white/60 shadow-2xs transition disabled:opacity-50"
+              className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold text-[#8B2C35] glass-block-hover bg-white/50 border border-white/60 shadow-2xs transition disabled:opacity-50"
             >
-              <Sparkles className="w-3 h-3 text-[#B46A72]" />
+              <Sparkles className="w-3 h-3 text-[#8B2C35]" />
               <span>Regen AI</span>
             </button>
 
@@ -320,7 +320,7 @@ export default function ReviewModal({
                 className={`px-3 py-1 rounded-full font-semibold transition ${
                   quizMode === 'mcq'
                     ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
-                    : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                    : 'text-[#475569] hover:text-[#2D3A47]'
                 }`}
               >
                 🎯 MCQ
@@ -331,7 +331,7 @@ export default function ReviewModal({
                 className={`px-3 py-1 rounded-full font-semibold transition ${
                   quizMode === 'flip'
                     ? 'bg-[#2D3A47] text-[#FFF7E6] shadow-xs'
-                    : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                    : 'text-[#475569] hover:text-[#2D3A47]'
                 }`}
               >
                 🎴 Flip
@@ -340,7 +340,7 @@ export default function ReviewModal({
 
             <button
               onClick={onClose}
-              className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/50 transition"
+              className="text-[#475569] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/50 transition"
             >
               <X className="w-4 h-4" />
             </button>
@@ -349,9 +349,9 @@ export default function ReviewModal({
 
         {/* Multi-Question Stepper Progress Header */}
         {!result && questions.length > 1 && (
-          <div className="px-5 sm:px-6 py-2.5 bg-white/16 backdrop-blur-md border-b border-white/35 flex items-center justify-between text-xs font-semibold text-[#6E7C8A]">
+          <div className="px-5 sm:px-6 py-2.5 bg-white/16 backdrop-blur-md border-b border-white/35 flex items-center justify-between text-xs font-semibold text-[#475569]">
             <span className="flex items-center gap-1.5 text-[#2D3A47]">
-              <Sparkles className="w-3.5 h-3.5 text-[#B46A72]" />
+              <Sparkles className="w-3.5 h-3.5 text-[#8B2C35]" />
               <span>Question {currentQuestionIndex + 1} of {questions.length}</span>
             </span>
 
@@ -383,8 +383,8 @@ export default function ReviewModal({
         <div className="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1 overscroll-contain">
           
           {error && (
-            <div className="p-3.5 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#B46A72]" />
+            <div className="p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#DC2626]" />
               <span>{error}</span>
             </div>
           )}
@@ -400,7 +400,7 @@ export default function ReviewModal({
                 <h4 className="text-xl font-serif font-bold text-[#2D3A47]">
                   Full Topic Review Complete!
                 </h4>
-                <p className="text-xs text-[#6E7C8A] mt-1">
+                <p className="text-xs text-[#475569] mt-1 font-medium">
                   SuperMemo SM-2 Spaced Repetition interval calculated and committed.
                 </p>
               </div>
@@ -408,14 +408,14 @@ export default function ReviewModal({
               {/* Score and Stats */}
               <div className="grid grid-cols-3 gap-2.5 p-3.5 glass-block rounded-2xl max-w-sm mx-auto text-center shadow-xs">
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[#6E7C8A]">Accuracy</span>
+                  <span className="text-[10px] uppercase font-bold text-[#475569]">Accuracy</span>
                   <span className="block text-base font-extrabold text-[#2D3A47]">
                     {questionAnswers.filter((a) => a.isCorrect).length} / {questions.length}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] uppercase font-bold text-[#B46A72]">SM-2 Rating</span>
-                  <span className="block text-base font-extrabold text-[#B46A72]">
+                  <span className="text-[10px] uppercase font-bold text-[#8B2C35]">SM-2 Rating</span>
+                  <span className="block text-base font-extrabold text-[#8B2C35]">
                     {automatedScore} / 5
                   </span>
                 </div>
@@ -439,8 +439,8 @@ export default function ReviewModal({
             </div>
           ) : loadingQuiz ? (
             <div className="py-16 text-center space-y-3">
-              <Loader2 className="w-8 h-8 text-[#B46A72] animate-spin mx-auto" />
-              <p className="text-xs text-[#6E7C8A]">Generating full-topic questions from curriculum...</p>
+              <Loader2 className="w-8 h-8 text-[#8B2C35] animate-spin mx-auto" />
+              <p className="text-xs text-[#475569] font-medium">Generating full-topic questions from curriculum...</p>
             </div>
           ) : !activeQuestion ? (
             <div className="py-12 text-center space-y-4">
@@ -469,7 +469,7 @@ export default function ReviewModal({
               {/* Question Box */}
               <div className="p-4 rounded-2xl glass-block space-y-2 shadow-xs">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#B46A72]">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B2C35]">
                     Dimension {currentQuestionIndex + 1}
                   </span>
 
@@ -479,19 +479,19 @@ export default function ReviewModal({
                       <button
                         type="button"
                         onClick={handleStartTimer}
-                        className="px-2.5 py-1 rounded-full glass-block glass-block-hover border border-white/40 text-xs text-[#6E7C8A] hover:text-[#B46A72] flex items-center gap-1 transition shadow-xs font-semibold"
+                        className="px-2.5 py-1 rounded-full glass-block glass-block-hover border border-white/40 text-xs text-[#475569] hover:text-[#8B2C35] flex items-center gap-1 transition shadow-xs font-semibold"
                       >
-                        <Clock className="w-3.5 h-3.5 text-[#B46A72]" />
+                        <Clock className="w-3.5 h-3.5 text-[#8B2C35]" />
                         <span>Start Timer ({secondsLeft}s)</span>
                       </button>
                     ) : (
                       <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full glass-block border border-white/60 text-xs shadow-xs">
-                        <Clock className={`w-3.5 h-3.5 ${secondsLeft <= 5 ? 'text-[#B46A72] animate-pulse' : 'text-[#2D3A47]'}`} />
+                        <Clock className={`w-3.5 h-3.5 ${secondsLeft <= 5 ? 'text-[#991B1B] animate-pulse' : 'text-[#2D3A47]'}`} />
                         <span className="font-mono font-bold text-[#2D3A47]">{secondsLeft}s</span>
-                        <button onClick={handleToggleTimer} className="text-[#6E7C8A] hover:text-[#2D3A47] ml-1">
+                        <button onClick={handleToggleTimer} className="text-[#475569] hover:text-[#2D3A47] ml-1">
                           {timerRunning ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3" />}
                         </button>
-                        <button onClick={handleResetTimer} className="text-[#6E7C8A] hover:text-[#2D3A47]">
+                        <button onClick={handleResetTimer} className="text-[#475569] hover:text-[#2D3A47]">
                           <RotateCcw className="w-3 h-3" />
                         </button>
                       </div>
@@ -517,9 +517,9 @@ export default function ReviewModal({
                     if (isAnswerCorrect) {
                       optionStyle = 'bg-[#A8B58A]/30 border-[#A8B58A]/50 text-[#2D3A47] font-semibold backdrop-blur-md';
                     } else if (isSelected && !isAnswerCorrect) {
-                      optionStyle = 'bg-[#F7C8D3]/35 border-[#B46A72]/40 text-[#B46A72] line-through backdrop-blur-md';
+                      optionStyle = 'bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] font-semibold line-through backdrop-blur-md';
                     } else {
-                      optionStyle = 'bg-white/20 border-white/40 text-[#82919F] opacity-60 backdrop-blur-sm';
+                      optionStyle = 'bg-white/20 border-white/40 text-[#475569] opacity-60 backdrop-blur-sm';
                     }
                   }
 
@@ -539,7 +539,7 @@ export default function ReviewModal({
                         <Check className="w-4 h-4 text-[#486b36] flex-shrink-0 mt-0.5" />
                       )}
                       {hasAnsweredCurrent && isSelected && !isAnswerCorrect && (
-                        <X className="w-4 h-4 text-[#B46A72] flex-shrink-0 mt-0.5" />
+                        <X className="w-4 h-4 text-[#991B1B] flex-shrink-0 mt-0.5" />
                       )}
                     </button>
                   );
@@ -556,14 +556,14 @@ export default function ReviewModal({
                         setShowHint(true);
                         setHintUsedForCurrent(true);
                       }}
-                      className="text-xs text-[#B46A72] hover:underline flex items-center gap-1 font-semibold"
+                      className="text-xs text-[#8B2C35] hover:underline flex items-center gap-1 font-semibold"
                     >
                       <Lightbulb className="w-3.5 h-3.5" />
                       <span>Need a hint? (Reveals clue)</span>
                     </button>
                   ) : (
                     <div className="p-3 bg-[#FFF7E6] border border-[#B46A72]/20 rounded-2xl text-xs text-[#2D3A47] space-y-1 shadow-xs">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#B46A72] block">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#8B2C35] block">
                         💡 Key Clue
                       </span>
                       <p>{activeQuestion.hint}</p>
@@ -576,7 +576,7 @@ export default function ReviewModal({
               {hasAnsweredCurrent && (
                 <div className="p-4 rounded-2xl glass-block border border-white/60 space-y-3 animate-in fade-in duration-200 shadow-xs">
                   <div className="flex items-center justify-between text-xs">
-                    <span className={`font-semibold flex items-center gap-1.5 ${isCurrentCorrect ? 'text-[#486b36]' : 'text-[#B46A72]'}`}>
+                    <span className={`font-semibold flex items-center gap-1.5 ${isCurrentCorrect ? 'text-[#486b36]' : 'text-[#991B1B]'}`}>
                       {isCurrentCorrect ? <CheckCircle2 className="w-4 h-4" /> : <XCircle className="w-4 h-4" />}
                       <span>{isCurrentCorrect ? 'Correct Recall!' : 'Common Misconception'}</span>
                     </span>
@@ -587,7 +587,7 @@ export default function ReviewModal({
                   </p>
 
                   {activeQuestion.trap && (
-                    <div className="p-2.5 bg-[#F7C8D3]/25 border border-[#B46A72]/30 rounded-xl text-[11px] text-[#B46A72]">
+                    <div className="p-2.5 bg-[#FEF2F2] border border-[#FCA5A5] rounded-xl text-[11px] text-[#991B1B]">
                       <strong className="font-bold">⚠️ Distractor Trap:</strong> {activeQuestion.trap}
                     </div>
                   )}
@@ -626,7 +626,7 @@ export default function ReviewModal({
                 onClick={() => setIsCardFlipped(!isCardFlipped)}
                 className="min-h-52 p-6 rounded-3xl glass-block glass-block-hover border border-white/60 flex flex-col justify-between cursor-pointer hover:border-[#B46A72]/40 transition text-center shadow-xs"
               >
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#B46A72]">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#8B2C35]">
                   {isCardFlipped ? 'Card Answer & Mechanism' : 'Active Recall Challenge'}
                 </div>
 
@@ -636,20 +636,20 @@ export default function ReviewModal({
                     : activeQuestion?.question || `Explain the internal mechanism and failure traps of ${topic.name}.`}
                 </div>
 
-                <span className="text-[10px] text-[#6E7C8A]">
+                <span className="text-[10px] text-[#475569] font-medium">
                   Click to {isCardFlipped ? 'view challenge question' : 'reveal verified answer'}
                 </span>
               </div>
 
               {/* Flip Card Rating (1-5) */}
               <div className="space-y-2">
-                <span className="text-[10px] uppercase font-bold text-[#6E7C8A] block text-center">
+                <span className="text-[10px] uppercase font-bold text-[#475569] block text-center">
                   Rate Your Recall Confidence
                 </span>
                 <div className="grid grid-cols-5 gap-2">
                   {[
-                    { score: 1, label: 'Blackout', color: 'bg-[#F7C8D3]/30 text-[#B46A72] border-[#B46A72]/30' },
-                    { score: 2, label: 'Struggled', color: 'bg-[#FFF7E6] text-[#B46A72] border-[#B46A72]/20' },
+                    { score: 1, label: 'Blackout', color: 'bg-[#F7C8D3]/35 text-[#8B2C35] border-[#B46A72]/30' },
+                    { score: 2, label: 'Struggled', color: 'bg-[#FFF7E6] text-[#8B2C35] border-[#B46A72]/20' },
                     { score: 3, label: 'Fair', color: 'bg-white text-[#2D3A47] border-[#2D3A47]/15' },
                     { score: 4, label: 'Good', color: 'bg-[#A8B58A]/20 text-[#486b36] border-[#A8B58A]/35' },
                     { score: 5, label: 'Mastered', color: 'bg-[#A8B58A]/35 text-[#486b36] border-[#A8B58A]/60' }

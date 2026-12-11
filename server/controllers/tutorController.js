@@ -44,7 +44,7 @@ const askQuestion = async (req, res) => {
         const queryText = (question || doubt || '').trim();
 
         if (!topicName || !queryText) {
-            return res.status(400).json({ message: 'Please provide both topicName and question/doubt.' });
+            return res.status(400).json({ message: 'Please provide both topicName and a question/doubt.' });
         }
 
         const reply = await answerTopicQuestion(topicName, queryText, course || 'General');
@@ -163,4 +163,45 @@ const getQuizQuestion = async (req, res) => {
     }
 };
 
-module.exports = { explainTopic, askQuestion, gradeQuizAttempt, getQuizQuestion };
+// @desc    Check Ollama local AI tutor availability and installed models
+// @route   GET /api/tutor/status
+// @access  Private
+const getTutorStatus = async (req, res) => {
+    try {
+        const ollamaHost = process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
+        const modelName = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 2000);
+        const tagsRes = await fetch(`${ollamaHost}/api/tags`, { signal: controller.signal });
+        clearTimeout(timeout);
+
+        if (tagsRes.ok) {
+            const data = await tagsRes.json();
+            const models = (data.models || []).map(m => m.name);
+            const modelLoaded = models.some(m => m === modelName || m.startsWith(modelName));
+            return res.status(200).json({
+                online: true,
+                host: ollamaHost,
+                activeModel: modelName,
+                modelInstalled: modelLoaded,
+                models
+            });
+        }
+        return res.status(200).json({
+            online: false,
+            host: ollamaHost,
+            activeModel: modelName,
+            message: 'Ollama service responded with error status'
+        });
+    } catch (err) {
+        return res.status(200).json({
+            online: false,
+            host: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
+            activeModel: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
+            error: err.message
+        });
+    }
+};
+
+module.exports = { explainTopic, askQuestion, gradeQuizAttempt, getQuizQuestion, getTutorStatus };

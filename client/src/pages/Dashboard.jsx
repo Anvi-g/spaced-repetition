@@ -8,6 +8,7 @@ import ReviewModal from '../components/ReviewModal';
 import HandoutUploader from '../components/HandoutUploader';
 import LocalTutorDrawer from '../components/LocalTutorDrawer';
 import AddTopicModal from '../components/AddTopicModal';
+import SanctuaryBackground from '../components/SanctuaryBackground';
 import AdminModal from '../components/AdminModal';
 import {
   Brain,
@@ -465,16 +466,8 @@ Localhost: http://localhost:3000`;
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#2D3A47] relative overflow-x-hidden font-sans">
       
-      {/* Studio Ghibli Study Sanctuary Background Backdrop - Vibrant translucent glass foundation */}
-      <div
-        className="fixed inset-0 bg-cover bg-center pointer-events-none transition-opacity duration-1000 opacity-90"
-        style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
-      />
-      {/* Subtle ambient tint layer for text readability while letting the rich sanctuary art shine through */}
-      <div className="fixed inset-0 bg-stone-900/10 backdrop-blur-[1px] pointer-events-none" />
-      <div className="fixed top-[-10%] left-[-8%] w-[65%] h-[65%] rounded-full bg-[#F7C8D3]/15 blur-[160px] animate-float pointer-events-none" />
-      <div className="fixed top-[45%] right-[-10%] w-[60%] h-[60%] rounded-full bg-[#A8B58A]/15 blur-[170px] animate-float-delayed pointer-events-none" />
-      <div className="fixed bottom-[-10%] left-[20%] w-[55%] h-[55%] rounded-full bg-[#FFF7E6]/40 blur-[150px] pointer-events-none" />
+      {/* Animated Studio Ghibli Study Sanctuary Background (Ken Burns drift + sunbeams + floating dust motes) */}
+      <SanctuaryBackground />
 
       {/* Top Navbar */}
       <Navbar
@@ -496,13 +489,13 @@ Localhost: http://localhost:3000`;
             <div ref={statsRef} className="glass-panel glass-panel-hover rounded-[32px] p-6 relative">
               
               <div className="flex items-center justify-between gap-2 mb-3">
-                <h3 className="text-xs font-bold tracking-wider text-[#82919F] uppercase flex items-center gap-1.5 truncate">
-                  <BarChart3 className="w-4 h-4 text-[#B46A72] flex-shrink-0" />
+                <h3 className="text-xs font-extrabold tracking-wider text-[#2D3A47] uppercase flex items-center gap-1.5 truncate">
+                  <BarChart3 className="w-4 h-4 text-[#8B2C35] flex-shrink-0" />
                   <span className="truncate">
                     {selectedCourse === 'all' ? 'All Syllabi Stats' : `${selectedCourse}`}
                   </span>
                 </h3>
-                <span className="text-[#B46A72] font-mono text-[11px] font-bold flex-shrink-0">
+                <span className="text-[#8B2C35] font-mono text-[11px] font-extrabold flex-shrink-0">
                   {stats.coveragePct}% Covered
                 </span>
               </div>
@@ -533,7 +526,7 @@ Localhost: http://localhost:3000`;
                     style={{ width: `${stats.coveragePct}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[10px] text-[#6E7C8A] pt-0.5">
+                <div className="flex justify-between text-[10px] text-[#384A5A] font-semibold pt-0.5">
                   <span>{stats.reviewedCount} reviewed</span>
                   <span>{stats.total} total syllabus topics</span>
                 </div>
@@ -543,28 +536,28 @@ Localhost: http://localhost:3000`;
               <div className="grid grid-cols-2 gap-3 mb-4">
                 <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
                   <span className="block text-2xl font-serif font-extrabold text-[#2D3A47]">{stats.total}</span>
-                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Total Topics</span>
+                  <span className="text-[10px] text-[#384A5A] uppercase font-bold">Total Topics</span>
                 </div>
 
                 <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
-                  <span className="block text-2xl font-serif font-extrabold text-[#B46A72]">{stats.dueToday}</span>
-                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Due Today</span>
+                  <span className="block text-2xl font-serif font-extrabold text-[#8B2C35]">{stats.dueToday}</span>
+                  <span className="text-[10px] text-[#384A5A] uppercase font-bold">Due Today</span>
                 </div>
 
                 <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
-                  <span className="block text-2xl font-serif font-extrabold text-[#486b36]">{stats.mastered}</span>
-                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Mastered (L5+)</span>
+                  <span className="block text-2xl font-serif font-extrabold text-[#375825]">{stats.mastered}</span>
+                  <span className="text-[10px] text-[#384A5A] uppercase font-bold">Mastered (L5+)</span>
                 </div>
 
                 <div className="glass-block glass-block-hover rounded-2xl p-3.5 text-center">
                   <span className="block text-2xl font-serif font-extrabold text-[#2D3A47]">{stats.totalWeightage}m</span>
-                  <span className="text-[10px] text-[#82919F] uppercase font-semibold">Exam Weight</span>
+                  <span className="text-[10px] text-[#384A5A] uppercase font-bold">Exam Weight</span>
                 </div>
               </div>
 
               {/* Retention Distribution Bar - Translucent Glass UI Block */}
               <div className="glass-block rounded-2xl p-3.5 space-y-2 mb-3">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#82919F] block">
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#2D3A47] block">
                   SM-2 Knowledge Retention Distribution
                 </span>
 
@@ -591,32 +584,32 @@ Localhost: http://localhost:3000`;
                   />
                 </div>
 
-                <div className="grid grid-cols-4 gap-1 text-center text-[9px] pt-1 font-semibold">
-                  <div className="text-[#6E7C8A]">
-                    <span className="block text-xs font-bold text-[#2D3A47]">{stats.retentionBuckets.new}</span>
+                <div className="grid grid-cols-4 gap-1 text-center text-[10px] pt-1 font-bold">
+                  <div className="text-[#384A5A]">
+                    <span className="block text-xs font-extrabold text-[#2D3A47]">{stats.retentionBuckets.new}</span>
                     <span>New</span>
                   </div>
-                  <div className="text-[#B46A72]">
-                    <span className="block text-xs font-bold text-[#B46A72]">{stats.retentionBuckets.learning}</span>
+                  <div className="text-[#8B2C35]">
+                    <span className="block text-xs font-extrabold text-[#8B2C35]">{stats.retentionBuckets.learning}</span>
                     <span>Learning</span>
                   </div>
                   <div className="text-[#8A525A]">
-                    <span className="block text-xs font-bold text-[#8A525A]">{stats.retentionBuckets.retaining}</span>
+                    <span className="block text-xs font-extrabold text-[#8A525A]">{stats.retentionBuckets.retaining}</span>
                     <span>Retaining</span>
                   </div>
-                  <div className="text-[#486b36]">
-                    <span className="block text-xs font-bold text-[#486b36]">{stats.retentionBuckets.mastered}</span>
+                  <div className="text-[#375825]">
+                    <span className="block text-xs font-extrabold text-[#375825]">{stats.retentionBuckets.mastered}</span>
                     <span>Mastered</span>
                   </div>
                 </div>
               </div>
 
               <div className="glass-block rounded-2xl p-3 flex items-center justify-between text-xs">
-                <span className="text-[#6E7C8A] flex items-center gap-1.5">
-                  <Brain className="w-3.5 h-3.5 text-[#B46A72]" />
+                <span className="text-[#384A5A] font-bold flex items-center gap-1.5">
+                  <Brain className="w-3.5 h-3.5 text-[#8B2C35]" />
                   Algorithm:
                 </span>
-                <span className="font-semibold text-[#2D3A47]">SuperMemo SM-2</span>
+                <span className="font-extrabold text-[#2D3A47]">SuperMemo SM-2</span>
               </div>
             </div>
 
@@ -625,14 +618,14 @@ Localhost: http://localhost:3000`;
             <div ref={calendarRef} className="glass-panel glass-panel-hover rounded-[32px] p-6 relative overflow-hidden">
               
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold tracking-wider text-[#82919F] uppercase flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#B46A72]" />
+                <h3 className="text-xs font-extrabold tracking-wider text-[#2D3A47] uppercase flex items-center gap-2">
+                  <Calendar className="w-4 h-4 text-[#8B2C35]" />
                   <span>Academic Calendar</span>
                 </h3>
                 <button
                   type="button"
                   onClick={() => setShowCalendarEdit(!showCalendarEdit)}
-                  className="text-[10px] px-2.5 py-0.5 rounded-full glass-block glass-block-hover text-[#B46A72] border border-white/40 font-semibold flex items-center gap-1 transition shadow-xs"
+                  className="text-[10px] px-2.5 py-0.5 rounded-full glass-block glass-block-hover text-[#8B2C35] border border-white/40 font-bold flex items-center gap-1 transition shadow-xs"
                 >
                   <SlidersHorizontal className="w-3 h-3" />
                   <span>{showCalendarEdit ? 'Hide Edit' : 'Edit Dates'}</span>
@@ -642,16 +635,16 @@ Localhost: http://localhost:3000`;
               {/* Academic Mini Calendar - Sleek Frosted Glass Card with Warm Accents */}
               <div className="glass-block rounded-2xl p-3.5 shadow-xs mb-3.5">
                 <div className="flex items-center justify-between mb-2.5 px-0.5">
-                  <span className="font-bold text-xs tracking-wider text-[#2D3A47]">
+                  <span className="font-extrabold text-xs tracking-wider text-[#2D3A47]">
                     {miniCalendar.monthName} {miniCalendar.year}
                   </span>
-                  <span className="text-[11px] text-[#B46A72] font-semibold px-2 py-0.5 rounded-full bg-[#F7C8D3]/30 border border-[#B46A72]/20">
+                  <span className="text-[11px] text-[#8B2C35] font-bold px-2 py-0.5 rounded-full bg-[#F7C8D3]/40 border border-[#B46A72]/25">
                     Term 2026
                   </span>
                 </div>
 
                 {/* Days of Week Header */}
-                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-[#82919F] mb-1">
+                <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-extrabold text-[#384A5A] mb-1">
                   <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
                 </div>
 
@@ -663,10 +656,10 @@ Localhost: http://localhost:3000`;
                     return (
                       <div
                         key={i}
-                        className={`h-6 flex items-center justify-center rounded-lg transition ${
+                        className={`h-6 flex items-center justify-center rounded-lg transition font-semibold ${
                           isToday
                             ? 'bg-[#B46A72] text-[#FFF7E6] font-extrabold shadow-sm scale-105'
-                            : 'text-[#6E7C8A] hover:bg-white/20'
+                            : 'text-[#384A5A] hover:bg-white/30'
                         }`}
                       >
                         {d}
@@ -683,13 +676,13 @@ Localhost: http://localhost:3000`;
                   onClick={() => updateAcademicDate('selectedMilestone', 'fa')}
                   className={`p-2.5 rounded-2xl border text-center transition ${
                     academicDates.selectedMilestone === 'fa'
-                      ? 'bg-[#B46A72]/20 border-[#B46A72] shadow-xs backdrop-blur-md'
+                      ? 'bg-[#B46A72]/25 border-[#B46A72] shadow-xs backdrop-blur-md'
                       : 'glass-block glass-block-hover hover:border-[#B46A72]/40'
                   }`}
                 >
-                  <span className="block text-[10px] font-bold text-[#82919F] uppercase truncate">FA / Quiz</span>
-                  <span className="block text-lg font-serif font-extrabold text-[#B46A72]">{daysUntilFa}d</span>
-                  <span className="text-[9px] text-[#6E7C8A] block">remaining</span>
+                  <span className="block text-[10px] font-bold text-[#384A5A] uppercase truncate">FA / Quiz</span>
+                  <span className="block text-lg font-serif font-extrabold text-[#8B2C35]">{daysUntilFa}d</span>
+                  <span className="text-[9px] text-[#384A5A] font-semibold block">remaining</span>
                 </button>
 
                 <button
@@ -697,13 +690,13 @@ Localhost: http://localhost:3000`;
                   onClick={() => updateAcademicDate('selectedMilestone', 'midsem')}
                   className={`p-2.5 rounded-2xl border text-center transition ${
                     academicDates.selectedMilestone === 'midsem'
-                      ? 'bg-[#A8B58A]/30 border-[#A8B58A] shadow-xs backdrop-blur-md'
+                      ? 'bg-[#A8B58A]/35 border-[#A8B58A] shadow-xs backdrop-blur-md'
                       : 'glass-block glass-block-hover hover:border-[#A8B58A]/50'
                   }`}
                 >
-                  <span className="block text-[10px] font-bold text-[#82919F] uppercase truncate">Midsem</span>
-                  <span className="block text-lg font-serif font-extrabold text-[#486b36]">{daysUntilMidsem}d</span>
-                  <span className="text-[9px] text-[#6E7C8A] block">remaining</span>
+                  <span className="block text-[10px] font-bold text-[#384A5A] uppercase truncate">Midsem</span>
+                  <span className="block text-lg font-serif font-extrabold text-[#375825]">{daysUntilMidsem}d</span>
+                  <span className="text-[9px] text-[#384A5A] font-semibold block">remaining</span>
                 </button>
 
                 <button
@@ -711,13 +704,13 @@ Localhost: http://localhost:3000`;
                   onClick={() => updateAcademicDate('selectedMilestone', 'compre')}
                   className={`p-2.5 rounded-2xl border text-center transition ${
                     academicDates.selectedMilestone === 'compre'
-                      ? 'bg-[#2D3A47]/20 border-[#2D3A47] shadow-xs backdrop-blur-md'
+                      ? 'bg-[#2D3A47]/25 border-[#2D3A47] shadow-xs backdrop-blur-md'
                       : 'glass-block glass-block-hover hover:border-[#2D3A47]/40'
                   }`}
                 >
-                  <span className="block text-[10px] font-bold text-[#82919F] uppercase truncate">Compre</span>
+                  <span className="block text-[10px] font-bold text-[#384A5A] uppercase truncate">Compre</span>
                   <span className="block text-lg font-serif font-extrabold text-[#2D3A47]">{daysUntilCompre}d</span>
-                  <span className="text-[9px] text-[#6E7C8A] block">remaining</span>
+                  <span className="text-[9px] text-[#384A5A] font-semibold block">remaining</span>
                 </button>
               </div>
 
@@ -728,15 +721,15 @@ Localhost: http://localhost:3000`;
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                   className="px-3 py-1.5 rounded-xl glass-block glass-block-hover text-[#2D3A47] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition border border-white/40 shadow-xs"
                 >
-                  <Clock className="w-3.5 h-3.5 text-[#B46A72]" /> Focus Timer
+                  <Clock className="w-3.5 h-3.5 text-[#8B2C35]" /> Focus Timer
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setIsEmailModalOpen(true)}
-                  className="px-3 py-1.5 rounded-xl glass-block glass-block-hover text-[#B46A72] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition border border-white/40 shadow-xs"
+                  className="px-3 py-1.5 rounded-xl glass-block glass-block-hover text-[#8B2C35] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition border border-white/40 shadow-xs"
                 >
-                  <Mail className="w-3.5 h-3.5 text-[#B46A72]" /> Email Plan
+                  <Mail className="w-3.5 h-3.5 text-[#8B2C35]" /> Email Plan
                 </button>
               </div>
 
@@ -744,45 +737,45 @@ Localhost: http://localhost:3000`;
               {showCalendarEdit && (
                 <div className="space-y-3 mb-4 p-3.5 glass-block rounded-2xl border border-white/40 animate-in fade-in duration-200 shadow-xs">
                   <div>
-                    <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                    <label className="block text-[10px] font-extrabold text-[#384A5A] uppercase tracking-wider mb-1">
                       FA / Quiz Date
                     </label>
                     <input
                       type="date"
                       value={academicDates.fa}
                       onChange={(e) => updateAcademicDate('fa', e.target.value)}
-                      className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
+                      className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] font-semibold focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
                     />
                   </div>
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                      <label className="block text-[10px] font-extrabold text-[#384A5A] uppercase tracking-wider mb-1">
                         Midsem Date
                       </label>
                       <input
                         type="date"
                         value={academicDates.midsem}
                         onChange={(e) => updateAcademicDate('midsem', e.target.value)}
-                        className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
+                        className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] font-semibold focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                      <label className="block text-[10px] font-extrabold text-[#384A5A] uppercase tracking-wider mb-1">
                         Compre Date
                       </label>
                       <input
                         type="date"
                         value={academicDates.compre}
                         onChange={(e) => updateAcademicDate('compre', e.target.value)}
-                        className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
+                        className="w-full glass-block border border-white/40 rounded-xl px-3 py-1.5 text-xs text-[#2D3A47] font-semibold focus:outline-none focus:border-[#B46A72] cursor-pointer transition"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-bold text-[#82919F] uppercase tracking-wider mb-1">
+                    <label className="block text-[10px] font-extrabold text-[#384A5A] uppercase tracking-wider mb-1">
                       Early Reminder Offset (Days)
                     </label>
                     <input
@@ -811,21 +804,21 @@ Localhost: http://localhost:3000`;
             {choBreakdown.length > 0 && (
               <div className="glass-panel glass-panel-hover rounded-[32px] p-6 relative">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xs font-bold tracking-wider text-[#82919F] uppercase flex items-center gap-1.5">
-                    <BookOpen className="w-3.5 h-3.5 text-[#B46A72]" />
+                  <h3 className="text-xs font-extrabold tracking-wider text-[#2D3A47] uppercase flex items-center gap-1.5">
+                    <BookOpen className="w-3.5 h-3.5 text-[#8B2C35]" />
                     CHO Handout Accountability
                   </h3>
                   {selectedCourse !== 'all' && (
                     <button
                       onClick={() => setSelectedCourse('all')}
-                      className="text-[10px] text-[#B46A72] hover:underline font-semibold"
+                      className="text-[10px] text-[#8B2C35] hover:underline font-bold"
                     >
                       View All
                     </button>
                   )}
                 </div>
 
-                <p className="text-[11px] text-[#6E7C8A] mb-3 leading-relaxed">
+                <p className="text-[11px] text-[#384A5A] font-semibold mb-3 leading-relaxed">
                   Filter your syllabus cards and review metrics by course handout:
                 </p>
 
@@ -838,7 +831,7 @@ Localhost: http://localhost:3000`;
                         onClick={() => setSelectedCourse(isSelected ? 'all' : g.course)}
                         className={`p-3.5 rounded-2xl border transition-all cursor-pointer ${
                           isSelected
-                            ? 'bg-[#F7C8D3]/35 border-[#B46A72]/50 shadow-xs backdrop-blur-md'
+                            ? 'bg-[#F7C8D3]/45 border-[#B46A72]/60 shadow-xs backdrop-blur-md'
                             : 'glass-block glass-block-hover hover:border-[#B46A72]/40'
                         }`}
                       >
@@ -847,7 +840,7 @@ Localhost: http://localhost:3000`;
                             {g.course}
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <span className="text-[#B46A72] font-mono text-[11px]">
+                            <span className="text-[#8B2C35] font-mono text-[11px] font-bold">
                               {g.coveragePct}%
                             </span>
                             <button
@@ -857,24 +850,24 @@ Localhost: http://localhost:3000`;
                                 setCourseToDelete(g);
                               }}
                               title={`Delete all ${g.total} topics in "${g.course}"`}
-                              className="text-[#82919F] hover:text-[#B46A72] p-1 rounded-full hover:bg-white/50 transition"
+                              className="text-[#384A5A] hover:text-[#8B2C35] p-1 rounded-full hover:bg-white/50 transition"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
                           </div>
                         </div>
 
-                        <div className="w-full bg-[#2D3A47]/10 rounded-full h-1.5 overflow-hidden mb-1.5">
+                        <div className="w-full bg-[#2D3A47]/15 rounded-full h-1.5 overflow-hidden mb-1.5">
                           <div
                             className="bg-gradient-to-r from-[#B46A72] to-[#A8B58A] h-1.5 rounded-full"
                             style={{ width: `${g.coveragePct}%` }}
                           />
                         </div>
 
-                        <div className="flex items-center justify-between text-[10px] text-[#6E7C8A]">
+                        <div className="flex items-center justify-between text-[10px] text-[#384A5A] font-semibold">
                           <span>{g.reviewed} of {g.total} reviewed</span>
-                          <span className="text-[#B46A72] font-semibold">{g.dueToday} due</span>
-                          <span className="text-[#486b36] font-semibold">{g.totalMarks}m</span>
+                          <span className="text-[#8B2C35] font-bold">{g.dueToday} due</span>
+                          <span className="text-[#375825] font-extrabold">{g.totalMarks}m</span>
                         </div>
                       </div>
                     );
@@ -898,7 +891,7 @@ Localhost: http://localhost:3000`;
 
               <div className="relative z-10 max-w-xl space-y-3.5">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-block border border-white/60 text-[#2D3A47] text-xs font-semibold backdrop-blur-md">
-                  <Coffee className="w-3.5 h-3.5 text-[#B46A72]" />
+                  <Coffee className="w-3.5 h-3.5 text-[#8B2C35]" />
                   <span>Take a seat, sip your coffee, and stay awhile.</span>
                 </div>
 
@@ -906,7 +899,7 @@ Localhost: http://localhost:3000`;
                   Your Spaced Repetition Study Sanctuary
                 </h2>
 
-                <p className="text-xs sm:text-sm text-[#6E7C8A] leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#384A5A] font-semibold leading-relaxed">
                   Master your syllabus with SuperMemo SM-2 repetition, official university exam milestone countdowns, and topic active recall quizzes.
                 </p>
 
@@ -952,14 +945,14 @@ Localhost: http://localhost:3000`;
               <div className="glass-panel rounded-[28px] p-5 shadow-lg relative overflow-hidden border border-[#B46A72]/30">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-[#B46A72]/15 border border-[#B46A72]/30 text-[#B46A72] flex items-center justify-center font-bold">
+                    <div className="w-11 h-11 rounded-2xl bg-[#B46A72]/15 border border-[#B46A72]/30 text-[#8B2C35] flex items-center justify-center font-bold">
                       <Clock className="w-5 h-5" />
                     </div>
                     <div>
                       <h4 className="font-editorial text-base font-bold text-[#2D3A47] leading-tight">
                         {dueTodayTopics.length} Review{dueTodayTopics.length > 1 ? 's' : ''} Due Today!
                       </h4>
-                      <p className="text-xs text-[#6E7C8A]">
+                      <p className="text-xs text-[#475569] font-medium">
                         SuperMemo SM-2 algorithm scheduled these topics to consolidate your long-term memory.
                       </p>
                     </div>
@@ -979,14 +972,14 @@ Localhost: http://localhost:3000`;
             {selectedCourse !== 'all' && (
               <div className="glass-panel rounded-2xl px-4 py-3 flex items-center justify-between text-xs text-[#2D3A47] border border-[#2D3A47]/10">
                 <div className="flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-[#B46A72]" />
+                  <BookOpen className="w-4 h-4 text-[#8B2C35]" />
                   <span>
                     Filtering by CHO Handout: <strong className="text-[#2D3A47]">{selectedCourse}</strong> ({filteredTopics.length} topics)
                   </span>
                 </div>
                 <button
                   onClick={() => setSelectedCourse('all')}
-                  className="text-xs font-semibold text-[#B46A72] hover:underline flex items-center gap-1 transition"
+                  className="text-xs font-semibold text-[#8B2C35] hover:underline flex items-center gap-1 transition"
                 >
                   Clear Filter <X className="w-3.5 h-3.5" />
                 </button>
@@ -998,13 +991,13 @@ Localhost: http://localhost:3000`;
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 {/* Search Bar */}
                 <div className="relative flex-1">
-                  <Search className="w-4 h-4 text-[#82919F] absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-[#384A5A] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search topics, modules, or courses..."
-                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-4 py-2 text-xs text-[#2D3A47] placeholder-[#82919F]/70 focus:outline-none focus:border-[#B46A72] transition"
+                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-4 py-2 text-xs text-[#2D3A47] placeholder-[#384A5A]/85 font-medium focus:outline-none focus:border-[#B46A72] transition"
                   />
                 </div>
 
@@ -1022,10 +1015,10 @@ Localhost: http://localhost:3000`;
                       <button
                         key={pill.id}
                         onClick={() => setSelectedFilter(pill.id)}
-                        className={`px-3 py-1 rounded-full text-xs font-semibold transition ${
+                        className={`px-3 py-1 rounded-full text-xs font-bold transition ${
                           selectedFilter === pill.id
                             ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
-                            : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                            : 'text-[#384A5A] hover:text-[#2D3A47]'
                         }`}
                       >
                         {pill.label}
@@ -1039,10 +1032,10 @@ Localhost: http://localhost:3000`;
                       type="button"
                       onClick={() => setCardViewMode('grid')}
                       title="Grid View (All Square Cards)"
-                      className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                      className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
                         cardViewMode === 'grid'
                           ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
-                          : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                          : 'text-[#384A5A] hover:text-[#2D3A47]'
                       }`}
                     >
                       <LayoutGrid className="w-3.5 h-3.5" />
@@ -1052,10 +1045,10 @@ Localhost: http://localhost:3000`;
                       type="button"
                       onClick={() => setCardViewMode('sequence')}
                       title="Sequence Mode (Step through square cards by Subject)"
-                      className={`px-3 py-1 rounded-full text-xs font-semibold flex items-center gap-1.5 transition ${
+                      className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
                         cardViewMode === 'sequence'
                           ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
-                          : 'text-[#6E7C8A] hover:text-[#2D3A47]'
+                          : 'text-[#384A5A] hover:text-[#2D3A47]'
                       }`}
                     >
                       <ListOrdered className="w-3.5 h-3.5" />
@@ -1072,12 +1065,12 @@ Localhost: http://localhost:3000`;
                     }}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${
                       selectionMode
-                        ? 'bg-[#F7C8D3]/40 text-[#B46A72] border border-[#B46A72]/40 shadow-xs'
+                        ? 'bg-[#F7C8D3]/40 text-[#8B2C35] border border-[#B46A72]/40 shadow-xs'
                         : 'pill-btn-secondary text-[#2D3A47]'
                     }`}
                     title={selectionMode ? 'Exit selection mode' : 'Select multiple topics to delete'}
                   >
-                    <CheckSquare className="w-3.5 h-3.5 text-[#B46A72]" />
+                    <CheckSquare className="w-3.5 h-3.5 text-[#8B2C35]" />
                     <span>{selectionMode ? 'Done' : 'Select'}</span>
                   </button>
                 </div>
@@ -1087,8 +1080,8 @@ Localhost: http://localhost:3000`;
             {/* Content Area */}
             {loading ? (
               <div className="py-24 text-center space-y-3">
-                <Loader2 className="w-8 h-8 text-[#B46A72] animate-spin mx-auto" />
-                <p className="text-xs text-[#6E7C8A]">Loading your syllabus queue...</p>
+                <Loader2 className="w-8 h-8 text-[#8B2C35] animate-spin mx-auto" />
+                <p className="text-xs text-[#475569] font-medium">Loading your syllabus queue...</p>
               </div>
             ) : cardViewMode === 'sequence' ? (
               /* Sequence Mode View: SEPARATE SEQUENCE FOR EACH SUBJECT (BEE, DNN, etc.) */
@@ -1097,8 +1090,8 @@ Localhost: http://localhost:3000`;
                 {/* Subject Selector Tabs for Independent Sequences */}
                 <div className="glass-panel p-4 sm:p-5 rounded-2xl space-y-3 border border-white/90">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#B46A72] flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-[#B46A72]" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#8B2C35] flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#8B2C35]" />
                       Subject Sequence (Separate per Subject)
                     </span>
                     <span className="text-xs text-[#2D3A47] font-semibold">
@@ -1125,7 +1118,7 @@ Localhost: http://localhost:3000`;
                         >
                           <span className="truncate max-w-[200px]">{cName}</span>
                           <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            isCurrent ? 'bg-white/20 text-white' : 'glass-block text-[#B46A72]'
+                            isCurrent ? 'bg-white/20 text-white' : 'glass-block text-[#8B2C35]'
                           }`}>
                             {Math.min(cIdx + 1, count)}/{count}
                           </span>
@@ -1138,11 +1131,11 @@ Localhost: http://localhost:3000`;
                 {/* Subject Sequence Stepper Bar */}
                 <div className="glass-panel p-3 sm:p-3.5 rounded-xl flex items-center justify-between shadow-xs border border-white/45">
                   <div className="flex items-center gap-2">
-                    <span className="px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/30 text-[#B46A72] font-bold text-xs border border-[#B46A72]/20 shadow-xs">
+                    <span className="px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/30 text-[#8B2C35] font-bold text-xs border border-[#B46A72]/20 shadow-xs">
                       Topic {clampedSubjectIndex + 1} of {subjectSequenceTopics.length}
                     </span>
                     <span className="text-xs font-semibold text-[#2D3A47] hidden sm:inline">
-                      in <strong className="text-[#B46A72]">{currentSequenceSubject}</strong> Sequence
+                      in <strong className="text-[#8B2C35]">{currentSequenceSubject}</strong> Sequence
                     </span>
                   </div>
 
@@ -1170,8 +1163,8 @@ Localhost: http://localhost:3000`;
                 {/* The Active Focused Square Topic Card in this Subject's Sequence */}
                 {subjectSequenceTopics.length === 0 ? (
                   <div className="glass-panel rounded-3xl p-10 text-center space-y-3">
-                    <BookOpen className="w-8 h-8 text-[#B46A72] mx-auto" />
-                    <p className="text-xs text-[#6E7C8A]">
+                    <BookOpen className="w-8 h-8 text-[#8B2C35] mx-auto" />
+                    <p className="text-xs text-[#475569] font-medium">
                       No topics currently queued for <strong className="text-[#2D3A47] font-semibold">{currentSequenceSubject}</strong>.
                     </p>
                   </div>
@@ -1193,12 +1186,12 @@ Localhost: http://localhost:3000`;
               </div>
             ) : filteredTopics.length === 0 ? (
               <div className="glass-panel rounded-[32px] p-12 text-center space-y-4 border-dashed border-[#2D3A47]/15">
-                <div className="w-14 h-14 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] mx-auto flex items-center justify-center shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#8B2C35] mx-auto flex items-center justify-center shadow-xs">
                   <BookOpen className="w-7 h-7" />
                 </div>
                 <div>
                   <h4 className="font-editorial text-lg font-bold text-[#2D3A47]">Your Study Queue is Empty</h4>
-                  <p className="text-xs text-[#6E7C8A] max-w-sm mx-auto mt-1">
+                  <p className="text-xs text-[#475569] font-medium max-w-sm mx-auto mt-1">
                     {selectedCourse !== 'all'
                       ? `No topics found in "${selectedCourse}". Try switching courses or clearing filters.`
                       : 'Import a course handout PDF or add custom topics to schedule them based on your priority score.'}
@@ -1216,7 +1209,7 @@ Localhost: http://localhost:3000`;
                     onClick={() => setIsAddOpen(true)}
                     className="pill-btn-secondary px-5 py-2.5 text-xs flex items-center gap-1.5"
                   >
-                    <Plus className="w-4 h-4 text-[#B46A72]" />
+                    <Plus className="w-4 h-4 text-[#8B2C35]" />
                     Add Custom Topic
                   </button>
                 </div>
@@ -1307,12 +1300,12 @@ Localhost: http://localhost:3000`;
           <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
             <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#B46A72]" />
+                <Mail className="w-4 h-4 text-[#8B2C35]" />
                 <h3 className="text-base font-serif font-bold text-[#2D3A47]">Academic Calendar Revision Plan</h3>
               </div>
               <button
                 onClick={() => setIsEmailModalOpen(false)}
-                className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition"
+                className="text-[#475569] hover:text-[#1E293B] p-1.5 rounded-full hover:bg-white/30 transition"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -1320,21 +1313,21 @@ Localhost: http://localhost:3000`;
 
             <div className="p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
               <div>
-                <label className="block text-[10px] font-bold text-[#82919F] uppercase mb-1">To</label>
-                <div className="glass-block rounded-xl px-3.5 py-2 text-xs text-[#B46A72] font-semibold">
+                <label className="block text-[10px] font-bold text-[#475569] uppercase mb-1">To</label>
+                <div className="glass-block rounded-xl px-3.5 py-2 text-xs text-[#8B2C35] font-semibold">
                   {recipientEmail}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-[#82919F] uppercase mb-1">Subject</label>
+                <label className="block text-[10px] font-bold text-[#475569] uppercase mb-1">Subject</label>
                 <div className="glass-block rounded-xl px-3.5 py-2 text-xs text-[#2D3A47] font-medium truncate">
                   {emailSubject}
                 </div>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-[#82919F] uppercase mb-1">Message Preview</label>
+                <label className="block text-[10px] font-bold text-[#475569] uppercase mb-1">Message Preview</label>
                 <pre className="glass-block rounded-xl p-4 text-xs text-[#2D3A47] whitespace-pre-wrap leading-relaxed max-h-44 sm:max-h-56 overflow-y-auto">
 {emailBody}
                 </pre>
@@ -1380,21 +1373,21 @@ Localhost: http://localhost:3000`;
 
           <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
             <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center gap-2 text-[#B46A72]">
-                <Trash2 className="w-4 h-4" />
-                <h3 className="text-base font-serif font-bold text-[#B46A72]">Delete Study Topic</h3>
+              <div className="flex items-center gap-2 text-[#991B1B]">
+                <Trash2 className="w-4 h-4 text-[#DC2626]" />
+                <h3 className="text-base font-serif font-bold text-[#991B1B]">Delete Study Topic</h3>
               </div>
-              <button onClick={() => setTopicToDelete(null)} className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition">
+              <button onClick={() => setTopicToDelete(null)} className="text-[#475569] hover:text-[#1E293B] p-1.5 rounded-full hover:bg-white/30 transition">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 space-y-3 overflow-y-auto flex-1 overscroll-contain">
               <p className="text-xs text-[#2D3A47] leading-relaxed">
-                Are you sure you want to remove <strong className="text-[#B46A72]">"{topicToDelete.name}"</strong> from your spaced repetition schedule?
+                Are you sure you want to remove <strong className="text-[#991B1B]">"{topicToDelete.name}"</strong> from your spaced repetition schedule?
               </p>
-              <div className="p-3 glass-block rounded-xl text-[11px] text-[#6E7C8A]">
-                Course: <span className="text-[#2D3A47] font-semibold">{topicToDelete.course || 'General'}</span> • Weight: <span className="text-[#B46A72] font-bold">{topicToDelete.marks}m</span>
+              <div className="p-3 glass-block rounded-xl text-[11px] text-[#475569] font-medium">
+                Course: <span className="text-[#2D3A47] font-semibold">{topicToDelete.course || 'General'}</span> • Weight: <span className="text-[#8B2C35] font-bold">{topicToDelete.marks}m</span>
               </div>
               <div className="pt-2 flex items-center justify-end gap-2 flex-shrink-0">
                 <button
@@ -1425,20 +1418,20 @@ Localhost: http://localhost:3000`;
 
           <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
             <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center gap-2 text-[#B46A72]">
-                <Trash2 className="w-4 h-4" />
-                <h3 className="text-base font-serif font-bold text-[#B46A72]">Clear Course Handout</h3>
+              <div className="flex items-center gap-2 text-[#991B1B]">
+                <Trash2 className="w-4 h-4 text-[#DC2626]" />
+                <h3 className="text-base font-serif font-bold text-[#991B1B]">Clear Course Handout</h3>
               </div>
-              <button onClick={() => setCourseToDelete(null)} className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition">
+              <button onClick={() => setCourseToDelete(null)} className="text-[#475569] hover:text-[#1E293B] p-1.5 rounded-full hover:bg-white/30 transition">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-6 space-y-3 overflow-y-auto flex-1 overscroll-contain">
               <p className="text-xs text-[#2D3A47] leading-relaxed">
-                Are you sure you want to delete all <strong className="text-[#B46A72]">{courseToDelete.total} topics</strong> belonging to <strong className="text-[#2D3A47]">"{courseToDelete.course}"</strong>?
+                Are you sure you want to delete all <strong className="text-[#991B1B]">{courseToDelete.total} topics</strong> belonging to <strong className="text-[#2D3A47]">"{courseToDelete.course}"</strong>?
               </p>
-              <p className="text-[11px] text-[#B46A72] bg-[#F7C8D3]/30 p-3 rounded-xl border border-[#B46A72]/30">
+              <p className="text-[11px] text-[#991B1B] bg-[#FEF2F2] p-3 rounded-xl border border-[#FCA5A5] font-semibold">
                 ⚠️ This will completely remove all syllabus topics imported from this CHO handout.
               </p>
               <div className="pt-2 flex items-center justify-end gap-2 flex-shrink-0">
@@ -1467,7 +1460,7 @@ Localhost: http://localhost:3000`;
       {selectionMode && (
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-white/25 backdrop-blur-2xl border border-white/45 shadow-2xl rounded-full px-6 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
           <div className="text-xs text-[#2D3A47] font-semibold flex items-center gap-2">
-            <span className="w-6 h-6 rounded-full bg-[#B46A72]/20 text-[#B46A72] flex items-center justify-center font-bold">
+            <span className="w-6 h-6 rounded-full bg-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center font-bold">
               {selectedTopicIds.length}
             </span>
             <span>selected</span>
@@ -1476,7 +1469,7 @@ Localhost: http://localhost:3000`;
           <button
             type="button"
             onClick={handleSelectAllFiltered}
-            className="text-xs text-[#B46A72] hover:underline font-medium px-2 py-1 transition"
+            className="text-xs text-[#8B2C35] hover:underline font-medium px-2 py-1 transition"
           >
             {selectedTopicIds.length === filteredTopics.length ? 'Deselect All' : 'Select All in View'}
           </button>
@@ -1489,7 +1482,7 @@ Localhost: http://localhost:3000`;
               setSelectionMode(false);
               setSelectedTopicIds([]);
             }}
-            className="text-xs text-[#6E7C8A] hover:text-[#2D3A47] px-2 py-1 transition"
+            className="text-xs text-[#475569] hover:text-[#2D3A47] px-2 py-1 transition font-medium"
           >
             Cancel
           </button>

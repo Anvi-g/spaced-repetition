@@ -51,17 +51,17 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
         {/* Header */}
         <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#B46A72] flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center shadow-xs">
               <PlusCircle className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base font-serif font-bold text-[#2D3A47]">Add Custom Topic</h3>
-              <p className="text-xs text-[#6E7C8A]">Insert custom syllabus topic to queue</p>
+              <p className="text-xs text-[#475569] font-medium">Insert custom syllabus topic to queue</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition"
+            className="text-[#475569] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -71,14 +71,14 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1 overscroll-contain">
           
           {error && (
-            <div className="p-3.5 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#B46A72]" />
+            <div className="p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#DC2626]" />
               <span>{error}</span>
             </div>
           )}
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#B46A72] mb-1.5">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#8B2C35] mb-1.5">
               Topic Name *
             </label>
             <input
@@ -86,13 +86,13 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Distributed Database Sharding"
-              className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] transition shadow-xs"
+              className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] transition shadow-xs"
               required
             />
           </div>
 
           <div>
-            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#B46A72] mb-1.5">
+            <label className="block text-[10px] font-bold uppercase tracking-wider text-[#8B2C35] mb-1.5">
               Module / Subject Area
             </label>
             <input
@@ -100,13 +100,13 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
               value={module}
               onChange={(e) => setModule(e.target.value)}
               placeholder="e.g. Storage Engines"
-              className="w-full glass-block border border-white/60 rounded-2xl px-4 py-2.5 text-xs text-[#2D3A47] placeholder-slate-400 focus:outline-none focus:border-[#B46A72] transition shadow-xs"
+              className="w-full glass-block border border-white/70 rounded-2xl px-4 py-2.5 text-xs font-semibold text-[#1E293B] placeholder-[#2D3A47]/75 placeholder:font-medium focus:outline-none focus:border-[#8B2C35] transition shadow-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#B46A72] mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#8B2C35] mb-1.5">
                 Weightage (Marks)
               </label>
               <input
@@ -120,7 +120,7 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
             </div>
 
             <div>
-              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#B46A72] mb-1.5">
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-[#8B2C35] mb-1.5">
                 Difficulty (1 - 5)
               </label>
               <select

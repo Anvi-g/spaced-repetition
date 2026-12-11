@@ -202,17 +202,17 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
         {/* Header */}
         <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#B46A72] flex items-center justify-center shadow-xs">
+            <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center shadow-xs">
               <UploadCloud className="w-5 h-5" />
             </div>
             <div>
               <h3 className="text-base font-serif font-bold text-[#2D3A47]">Course Handout (CHO) Import</h3>
-              <p className="text-xs text-[#6E7C8A]">Extract syllabus topics & flag weak areas for priority review</p>
+              <p className="text-xs text-[#475569] font-medium">Extract syllabus topics & flag weak areas for priority review</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-[#82919F] hover:text-[#2D3A47] p-1.5 rounded-full hover:bg-white/30 transition"
+            className="text-[#475569] hover:text-[#1E293B] p-1.5 rounded-full hover:bg-white/30 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -222,9 +222,9 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
         <div className="p-5 sm:p-6 overflow-y-auto space-y-4 flex-1 overscroll-contain">
           
           {error && (
-            <div className="p-3.5 rounded-2xl bg-[#F7C8D3]/30 border border-[#B46A72]/30 text-[#B46A72] text-xs flex items-center gap-2">
-              <AlertCircle className="w-4 h-4 flex-shrink-0" />
-              <span>{error}</span>
+            <div className="p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 flex-shrink-0 text-[#DC2626]" />
+              <span className="font-semibold">{error}</span>
             </div>
           )}
 
@@ -236,7 +236,7 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
               </div>
               <div>
                 <h4 className="text-xl font-serif font-bold text-[#2D3A47]">Handout Imported Successfully!</h4>
-                <p className="text-xs text-[#6E7C8A] mt-1.5 max-w-md mx-auto">
+                <p className="text-xs text-[#475569] mt-1.5 max-w-md mx-auto font-medium">
                   {importedSummary.message}
                 </p>
               </div>
@@ -253,10 +253,10 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-[#2D3A47]/10">
                 <div>
                   <h4 className="font-serif text-sm font-bold text-[#2D3A47] flex items-center gap-1.5">
-                    <ListChecks className="w-4 h-4 text-[#B46A72]" />
+                    <ListChecks className="w-4 h-4 text-[#8B2C35]" />
                     <span>Topic Checklist & Weak Area Selection</span>
                   </h4>
-                  <p className="text-xs text-[#6E7C8A]">
+                  <p className="text-xs text-[#475569] font-medium">
                     Found {previewData.extractedCount} topics across {previewData.moduleCount} modules
                   </p>
                 </div>
@@ -276,9 +276,9 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
                   <button
                     type="button"
                     onClick={() => toggleAllWeakAreas(weakCount < selectedCount)}
-                    className="px-3 py-1.5 rounded-full bg-[#F7C8D3]/35 border border-[#B46A72]/30 text-[#B46A72] hover:bg-[#F7C8D3]/50 text-xs font-semibold flex items-center gap-1 transition shadow-xs"
+                    className="px-3 py-1.5 rounded-full bg-[#F7C8D3]/35 border border-[#B46A72]/30 text-[#8B2C35] hover:bg-[#F7C8D3]/50 text-xs font-semibold flex items-center gap-1 transition shadow-xs"
                   >
-                    <Flame className="w-3.5 h-3.5 text-[#B46A72]" />
+                    <Flame className="w-3.5 h-3.5 text-[#8B2C35]" />
                     <span>{weakCount > 0 ? 'Clear Weak' : 'Mark All Weak'}</span>
                   </button>
                 </div>
@@ -315,7 +315,7 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
                           <span className="font-semibold text-[#2D3A47] block truncate text-xs">
                             {t.name}
                           </span>
-                          <span className="text-[10px] text-[#6E7C8A]">
+                          <span className="text-[10px] text-[#475569] font-medium">
                             {t.module || 'Core Syllabus'} • {t.marks || t.weightage || 10} Marks
                           </span>
                         </div>
@@ -329,12 +329,12 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
                             onClick={() => toggleWeakArea(idx)}
                             className={`px-3 py-1 rounded-full text-[11px] font-semibold flex items-center gap-1.5 transition ${
                               isWeak
-                                ? 'bg-[#F7C8D3]/40 border border-[#B46A72]/40 text-[#B46A72] shadow-xs'
-                                : 'bg-white/50 hover:bg-white/70 border border-white/60 text-[#6E7C8A]'
+                                ? 'bg-[#F7C8D3]/40 border border-[#B46A72]/40 text-[#8B2C35] shadow-xs'
+                                : 'bg-white/50 hover:bg-white/70 border border-white/60 text-[#475569] font-medium'
                             }`}
                             title="Flag as Weak Area to boost revision priority score by 50%"
                           >
-                            <AlertTriangle className={`w-3.5 h-3.5 ${isWeak ? 'text-[#B46A72]' : 'text-[#82919F]'}`} />
+                            <AlertTriangle className={`w-3.5 h-3.5 ${isWeak ? 'text-[#8B2C35]' : 'text-[#475569]'}`} />
                             <span>{isWeak ? 'Weak Area' : 'Mark Weak'}</span>
                           </button>
                         )}
@@ -349,8 +349,8 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
 
               {/* Bottom Actions */}
               <div className="pt-3 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-[#2D3A47]/10">
-                <div className="text-xs text-[#6E7C8A]">
-                  Selected <strong className="text-[#2D3A47]">{selectedCount}</strong> topics • <strong className="text-[#B46A72]">{weakCount}</strong> weak areas
+                <div className="text-xs text-[#475569] font-medium">
+                  Selected <strong className="text-[#2D3A47]">{selectedCount}</strong> topics • <strong className="text-[#8B2C35]">{weakCount}</strong> weak areas
                 </div>
                 <div className="flex items-center gap-2.5 w-full sm:w-auto">
                   <button
@@ -393,13 +393,13 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
                   accept=".pdf"
                   className="hidden"
                 />
-                <div className="w-14 h-14 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#B46A72] flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center mx-auto mb-3 group-hover:scale-105 transition shadow-xs">
                   <FileText className="w-7 h-7" />
                 </div>
                 <p className="font-serif font-bold text-base text-[#2D3A47]">
                   {file ? file.name : 'Click or drag course handout PDF here'}
                 </p>
-                <p className="text-xs text-[#6E7C8A] mt-1 max-w-md mx-auto">
+                <p className="text-xs text-[#475569] mt-1 max-w-md mx-auto font-medium">
                   Upload CHO handout to automatically generate topics checklist & select weak areas
                 </p>
               </div>
@@ -407,13 +407,13 @@ export default function HandoutUploader({ onClose, onImportSuccess }) {
               {file && (
                 <div className="p-3.5 glass-block rounded-2xl flex items-center justify-between text-xs shadow-xs">
                   <div className="flex items-center gap-2 text-[#2D3A47] truncate">
-                    <FileText className="w-4 h-4 text-[#B46A72] flex-shrink-0" />
+                    <FileText className="w-4 h-4 text-[#8B2C35] flex-shrink-0" />
                     <span className="truncate font-semibold">{file.name}</span>
-                    <span className="text-[#6E7C8A]">({(file.size / 1024).toFixed(0)} KB)</span>
+                    <span className="text-[#475569] font-medium">({(file.size / 1024).toFixed(0)} KB)</span>
                   </div>
                   <button
                     onClick={() => setFile(null)}
-                    className="text-[#82919F] hover:text-[#B46A72] ml-2 text-base"
+                    className="text-[#475569] hover:text-[#8B2C35] ml-2 text-base"
                   >
                     &times;
                   </button>
