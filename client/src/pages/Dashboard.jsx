@@ -997,8 +997,19 @@ Localhost: http://localhost:3000`;
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search topics, modules, or courses..."
-                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-4 py-2 text-xs text-[#2D3A47] placeholder-[#384A5A]/85 font-medium focus:outline-none focus:border-[#B46A72] transition"
+                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-9 py-2 text-xs text-[#2D3A47] placeholder-[#384A5A]/85 font-medium focus:outline-none focus:border-[#B46A72] transition"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      title="Clear search"
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-[#384A5A] hover:text-[#8B2C35] hover:bg-white/60 transition"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 {/* Filter Pills, Sequence Mode Toggle & Bulk Select */}
