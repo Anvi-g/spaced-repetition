@@ -26,6 +26,7 @@ app.use('/api/topics', require('./routes/topicRoutes'));
 app.use('/api/syllabus', require('./routes/syllabusRoutes'));
 app.use('/api/tutor', require('./routes/tutorRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
+app.use('/api/reminders', require('./routes/reminderRoutes'));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {

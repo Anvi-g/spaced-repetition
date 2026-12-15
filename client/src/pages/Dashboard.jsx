@@ -115,6 +115,8 @@ export default function Dashboard() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
   const [emailToast, setEmailToast] = useState(null);
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [emailError, setEmailError] = useState('');
 
   // Bulk Selection and Delete Modal States
   const [selectionMode, setSelectionMode] = useState(false);
@@ -426,8 +428,9 @@ export default function Dashboard() {
   }, [topics]);
 
   // Dynamic Email Generation tailored to Academic Calendar milestone
-  const recipientEmail = user?.email || 'gogia.413ana@gmail.com';
-  const recipientName = user?.name || 'Anvi';
+  // Strictly uses the currently logged-in user's email (never falls back to another address)
+  const recipientEmail = user?.email || '';
+  const recipientName = user?.name || 'Student';
 
   const emailSubject = `[Study Matrix] Academic Calendar: ${activeMilestoneName} Revision Plan (${activeMilestoneDays} Days Remaining)`;
 
@@ -462,11 +465,38 @@ Localhost: http://localhost:3000`;
   }, [recipientName, academicDates, activeMilestoneName, activeMilestoneDays, stats, topics]);
 
   const handleOpenMailApp = () => {
+    if (!recipientEmail) {
+      setEmailError('No email address is associated with your logged-in account.');
+      return;
+    }
     const mailtoUrl = `mailto:${recipientEmail}?subject=${encodeURIComponent(emailSubject)}&body=${encodeURIComponent(emailBody)}`;
     window.location.href = mailtoUrl;
     setIsEmailModalOpen(false);
+    setEmailError('');
     setEmailToast(`Mail app opened with Academic Calendar reminder for ${recipientEmail}!`);
     setTimeout(() => setEmailToast(null), 5000);
+  };
+
+  const handleSendReminderEmail = async () => {
+    if (!recipientEmail) {
+      setEmailError('No email address is associated with your logged-in account.');
+      return;
+    }
+    setSendingEmail(true);
+    setEmailError('');
+    try {
+      const res = await api.post('/reminders/send', {
+        subject: emailSubject,
+        text: emailBody
+      });
+      setIsEmailModalOpen(false);
+      setEmailToast(res.data?.message || `Reminder email sent to ${recipientEmail}!`);
+      setTimeout(() => setEmailToast(null), 5000);
+    } catch (err) {
+      setEmailError(err.response?.data?.message || 'Failed to send reminder email.');
+    } finally {
+      setSendingEmail(false);
+    }
   };
 
   return (
@@ -732,7 +762,10 @@ Localhost: http://localhost:3000`;
 
                 <button
                   type="button"
-                  onClick={() => setIsEmailModalOpen(true)}
+                  onClick={() => {
+                    setEmailError('');
+                    setIsEmailModalOpen(true);
+                  }}
                   className="px-3 py-1.5 rounded-xl glass-block glass-block-hover text-[#8B2C35] text-[11px] font-semibold flex items-center justify-center gap-1.5 transition border border-white/40 shadow-xs"
                 >
                   <Mail className="w-3.5 h-3.5 text-[#8B2C35]" /> Email Plan
@@ -798,7 +831,10 @@ Localhost: http://localhost:3000`;
 
               {/* Pill-Shaped Trigger Email Modal Button */}
               <button
-                onClick={() => setIsEmailModalOpen(true)}
+                onClick={() => {
+                  setEmailError('');
+                  setIsEmailModalOpen(true);
+                }}
                 className="w-full pill-btn-primary py-2.5 text-xs flex items-center justify-center gap-2 mt-3"
               >
                 <Mail className="w-3.5 h-3.5 text-[#FFF7E6]" />
@@ -1345,9 +1381,15 @@ Localhost: http://localhost:3000`;
               <div>
                 <label className="block text-[10px] font-bold text-[#475569] uppercase mb-1">To</label>
                 <div className="glass-block rounded-xl px-3.5 py-2 text-xs text-[#8B2C35] font-semibold">
-                  {recipientEmail}
+                  {recipientEmail || 'Logged-in account email unavailable'}
                 </div>
               </div>
+
+              {emailError && (
+                <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-[#991B1B] text-xs font-medium">
+                  {emailError}
+                </div>
+              )}
 
               <div>
                 <label className="block text-[10px] font-bold text-[#475569] uppercase mb-1">Subject</label>
@@ -1373,22 +1415,30 @@ Localhost: http://localhost:3000`;
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setIsEmailModalOpen(false);
-                    setEmailToast(`Study plan reminder sent successfully (Simulation to ${recipientEmail}).`);
-                    setTimeout(() => setEmailToast(null), 5000);
-                  }}
-                  className="w-full sm:w-auto pill-btn-secondary px-4 py-2 text-xs font-semibold"
+                  onClick={handleOpenMailApp}
+                  disabled={!recipientEmail || sendingEmail}
+                  className="w-full sm:w-auto pill-btn-secondary px-4 py-2 text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
                 >
-                  Send (Simulation)
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Open Mail App
                 </button>
                 <button
                   type="button"
-                  onClick={handleOpenMailApp}
-                  className="w-full sm:w-auto pill-btn-primary px-5 py-2 text-xs text-white flex items-center justify-center gap-1.5 shadow-md"
+                  onClick={handleSendReminderEmail}
+                  disabled={!recipientEmail || sendingEmail}
+                  className="w-full sm:w-auto pill-btn-primary px-5 py-2 text-xs text-white flex items-center justify-center gap-1.5 shadow-md disabled:opacity-50"
                 >
-                  <ExternalLink className="w-3.5 h-3.5 text-white" />
-                  Open Mail App
+                  {sendingEmail ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-white" />
+                      Sending...
+                    </>
+                  ) : (
+                    <>
+                      <Mail className="w-3.5 h-3.5 text-white" />
+                      Send Reminder
+                    </>
+                  )}
                 </button>
               </div>
             </div>
