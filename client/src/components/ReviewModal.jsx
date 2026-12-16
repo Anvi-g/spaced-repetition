@@ -266,7 +266,7 @@ export default function ReviewModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto font-sans">
       <div className="fixed inset-0" onClick={onClose} />
 
       <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col relative z-10 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 text-[#2D3A47] bg-white/78 backdrop-blur-2xl">

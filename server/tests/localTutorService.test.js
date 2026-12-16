@@ -63,10 +63,10 @@ test('extractGeminiText and getModelLabel reflect Gemini configuration cleanly',
     const prevKey = process.env.GEMINI_API_KEY;
     const prevModel = process.env.GEMINI_MODEL;
     process.env.GEMINI_API_KEY = 'test-gemini-key';
-    process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+    process.env.GEMINI_MODEL = 'gemini-3.5-flash-lite';
     try {
         assert.equal(isGeminiConfigured(), true);
-        assert.equal(getModelLabel(), 'Gemini AI (gemini-2.5-flash)');
+        assert.equal(getModelLabel(), 'Gemini AI (gemini-3.5-flash-lite)');
     } finally {
         if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
         else process.env.GEMINI_API_KEY = prevKey;

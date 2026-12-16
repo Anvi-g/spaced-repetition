@@ -76,8 +76,8 @@ export default function AdminModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#2D3A47]/40 backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white/40 backdrop-blur-3xl border border-white/60 rounded-3xl shadow-[0_25px_60px_-15px_rgba(45,58,71,0.25)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-transparent backdrop-blur-md animate-fade-in">
+      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white/78 backdrop-blur-2xl border border-white/65 rounded-3xl shadow-[0_25px_60px_-15px_rgba(45,58,71,0.25)] overflow-hidden">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 sm:px-8 py-5 border-b border-white/40 bg-white/20">
@@ -209,7 +209,7 @@ export default function AdminModal({ isOpen, onClose }) {
                     </span>
                   </div>
                   <div className="text-[10px] text-[#6E7C8A] truncate" title={stats?.ai?.activeModel}>
-                    Model: {stats?.ai?.activeModel || 'gemini-2.5-flash'}
+                    Model: {stats?.ai?.activeModel || 'gemini-3.5-flash-lite'}
                   </div>
                 </div>
               </div>

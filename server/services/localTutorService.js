@@ -2,14 +2,19 @@
 // ! Supports Google Gemini REST API (GEMINI_API_KEY) and local Ollama (qwen2.5:3b / qwen3:8b) with CS knowledge fallback
 const OLLAMA_HOST = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const LEGACY_GEMINI_MODELS = new Set(['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']);
 
 function isGeminiConfigured() {
     return Boolean(process.env.GEMINI_API_KEY?.trim());
 }
 
 function getGeminiModel() {
-    return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+    const configured = process.env.GEMINI_MODEL?.trim();
+    if (!configured || LEGACY_GEMINI_MODELS.has(configured)) {
+        return DEFAULT_GEMINI_MODEL;
+    }
+    return configured;
 }
 
 function getModelLabel() {
@@ -23,7 +28,8 @@ function extractGeminiText(data) {
     const parts = data?.candidates?.[0]?.content?.parts;
     if (!Array.isArray(parts)) return '';
     return parts
-        .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+        .filter((part) => typeof part?.text === 'string' && !part.thought)
+        .map((part) => part.text)
         .join('')
         .trim();
 }

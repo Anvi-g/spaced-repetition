@@ -1535,11 +1535,11 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Academic Calendar Milestone Email Preview Modal */}
       {isEmailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setIsEmailModalOpen(false)} />
 
-          <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
-            <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
+            <div className="px-6 py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#8B2C35]" />
                 <h3 className="text-base font-serif font-bold text-[#2D3A47]">Academic Calendar Revision Plan</h3>
@@ -1623,11 +1623,11 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Single Topic Delete Confirmation Modal */}
       {topicToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setTopicToDelete(null)} />
 
-          <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
-            <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
+            <div className="px-6 py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-[#991B1B]">
                 <Trash2 className="w-4 h-4 text-[#DC2626]" />
                 <h3 className="text-base font-serif font-bold text-[#991B1B]">Delete Study Topic</h3>
@@ -1668,11 +1668,11 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Course / Handout Delete Confirmation Modal */}
       {courseToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setCourseToDelete(null)} />
 
-          <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
-            <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
+            <div className="px-6 py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-[#991B1B]">
                 <Trash2 className="w-4 h-4 text-[#DC2626]" />
                 <h3 className="text-base font-serif font-bold text-[#991B1B]">Clear Course Handout</h3>

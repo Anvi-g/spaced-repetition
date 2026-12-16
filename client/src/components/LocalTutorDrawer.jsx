@@ -270,10 +270,10 @@ export default function LocalTutorDrawer({
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden font-sans">
-      {/* Backdrop */}
+      {/* Backdrop: pure blur without pink/grey tint */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-[#2D3A47]/40 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-transparent backdrop-blur-md transition-opacity"
       />
 
       {/* AI Tutor Slide-out Drawer Panel */}
