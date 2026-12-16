@@ -19,6 +19,7 @@ const configuredOrigins = (process.env.CLIENT_URL || '')
     .filter(Boolean);
 const allowedOrigins = new Set([
     ...configuredOrigins,
+    'https://spaced-repetition-tawny.vercel.app',
     ...(process.env.VERCEL_URL ? [`https://${process.env.VERCEL_URL.replace(/^https?:\/\//, '').replace(/\/$/, '')}`] : []),
     ...(process.env.NODE_ENV !== 'production'
         ? ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:5173', 'http://127.0.0.1:5173']

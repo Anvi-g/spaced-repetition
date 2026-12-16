@@ -16,6 +16,10 @@
 }
 
 @layer base {
+  :root {
+    color-scheme: only light;
+  }
+
   body {
     background-color: #FAF7F2;
     color: #2D3A47;
