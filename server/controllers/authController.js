@@ -1,7 +1,7 @@
 const crypto = require('node:crypto');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { sendEmailViaResend, buildReminderHtml } = require('../services/reminderService');
+const { sendEmail, isEmailConfigured, buildReminderHtml } = require('../services/reminderService');
 
 // Helper function to sign JWT tokens
 const generateToken = (id) => {
@@ -210,13 +210,13 @@ const forgotPassword = async (req, res) => {
             'http://localhost:3000';
         const resetUrl = `${clientOrigin.replace(/\/$/, '')}/reset-password?token=${rawToken}`;
 
-        const hasResend = Boolean(process.env.RESEND_API_KEY?.trim());
-        if (hasResend) {
+        if (isEmailConfigured()) {
             const subject = '[Study Matrix] Password Reset Request';
             const text = `Hi ${user.name || 'Student'},\n\nYou requested a password reset for your Study Matrix account.\n\nOpen this link within 15 minutes to set a new password:\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`;
             try {
-                await sendEmailViaResend({
+                await sendEmail({
                     to: user.email,
+                    toName: user.name || 'Student',
                     subject,
                     text,
                     html: buildReminderHtml({ subject, text, recipientName: user.name || 'Student' })
@@ -233,7 +233,7 @@ const forgotPassword = async (req, res) => {
             }
         }
 
-        // Local development fallback when RESEND_API_KEY is not configured
+        // Local development fallback when no email provider is configured
         if (process.env.NODE_ENV !== 'production') {
             console.log(`🔑 Password reset link for ${user.email}: ${resetUrl}`);
             return res.status(200).json({

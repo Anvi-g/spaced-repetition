@@ -1,7 +1,7 @@
-const { sendEmailViaResend, buildReminderHtml } = require('../services/reminderService');
+const { sendEmail, buildReminderHtml } = require('../services/reminderService');
 
 /**
- * @desc    Send academic calendar study reminder email via Resend API
+ * @desc    Send academic calendar study reminder email (Brevo or Resend)
  *          Strictly sends only to the logged-in user's own email (req.user.email).
  * @route   POST /api/reminders/send
  * @access  Private
@@ -26,7 +26,13 @@ const sendReminderEmail = async (req, res) => {
             recipientName: req.user?.name || 'Student'
         });
 
-        const data = await sendEmailViaResend({ to: toEmail, subject, text, html });
+        const data = await sendEmail({
+            to: toEmail,
+            toName: req.user?.name || 'Student',
+            subject,
+            text,
+            html
+        });
 
         return res.status(200).json({
             message: `Reminder email sent to ${toEmail}!`,
