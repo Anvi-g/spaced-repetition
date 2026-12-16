@@ -1,13 +1,37 @@
+const mongoose = require('mongoose');
 const StudyTopic = require('../models/StudyTopic');
 const { calculateNextReview } = require('../utils/spacedRepetition');
+const { computePriorityScore } = require('../utils/priorityEngine');
 
-// Get all user topics sorted by priority
+const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// Get all user topics sorted by priority (supports optional pagination via ?page=&limit=)
 const getTopics = async (req, res) => {
     try {
-        const { course } = req.query;
+        const { course, page, limit } = req.query;
         const filter = { user: req.user._id };
         if (course && course !== 'All') {
             filter.course = course;
+        }
+
+        const hasPagination = page !== undefined || limit !== undefined;
+        if (hasPagination) {
+            const pageNum = Math.max(1, parseInt(page, 10) || 1);
+            const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
+            const skip = (pageNum - 1) * limitNum;
+
+            const [topics, total] = await Promise.all([
+                StudyTopic.find(filter).sort({ priorityScore: -1 }).skip(skip).limit(limitNum),
+                StudyTopic.countDocuments(filter)
+            ]);
+
+            return res.status(200).json({
+                count: topics.length,
+                total,
+                page: pageNum,
+                totalPages: Math.max(1, Math.ceil(total / limitNum)),
+                topics
+            });
         }
 
         const topics = await StudyTopic.find(filter).sort({ priorityScore: -1 });
@@ -40,32 +64,50 @@ const getTodayReviews = async (req, res) => {
 // Create a new study topic
 const createTopic = async (req, res) => {
     try {
-        const { name, marks, difficulty, course, module } = req.body;
+        const { name, marks, difficulty, course, module, isWeakArea } = req.body;
+        const cleanName = typeof name === 'string' ? name.trim() : '';
 
-        if (!name || marks === undefined) {
+        if (!cleanName || marks === undefined) {
             return res.status(400).json({ message: 'Please provide topic name and marks.' });
         }
 
-        // Prevent duplicate topic names for the same user
+        const parsedMarks = Number(marks);
+        if (!Number.isFinite(parsedMarks) || parsedMarks < 1) {
+            return res.status(400).json({ message: 'Marks must be a number of at least 1.' });
+        }
+
+        const weakFlag = Boolean(isWeakArea);
+        const requestedDiff = difficulty !== undefined ? Number(difficulty) : weakFlag ? 4 : 3;
+        if (!Number.isFinite(requestedDiff) || requestedDiff < 1 || requestedDiff > 5) {
+            return res.status(400).json({ message: 'Difficulty must be a number between 1 and 5.' });
+        }
+        const diff = weakFlag ? Math.max(4, requestedDiff) : requestedDiff;
+
+        // Prevent duplicate topic names for the same user (regex-safe)
         const existing = await StudyTopic.findOne({
             user: req.user._id,
-            name: { $regex: new RegExp(`^${name.trim()}$`, 'i') }
+            name: { $regex: new RegExp(`^${escapeRegExp(cleanName)}$`, 'i') }
         });
 
         if (existing) {
             return res.status(400).json({ message: 'A topic with this name already exists in your plan.' });
         }
 
-        const diff = Number(difficulty) || 3;
-        const priorityScore = parseFloat((Number(marks) / diff).toFixed(2));
+        const priorityScore = computePriorityScore({
+            marks: parsedMarks,
+            difficulty: diff,
+            isWeakArea: weakFlag,
+            repetition: 0
+        });
 
         const topic = await StudyTopic.create({
             user: req.user._id,
-            name: name.trim(),
+            name: cleanName,
             course: course?.trim() || 'General',
             module: module?.trim() || 'Core Syllabus',
-            marks: Number(marks),
+            marks: parsedMarks,
             difficulty: diff,
+            isWeakArea: weakFlag,
             priorityScore,
             nextReviewDate: new Date() // Available immediately for first study
         });
@@ -91,12 +133,11 @@ const bulkCreateTopics = async (req, res) => {
         const docsToInsert = [];
         for (const item of topics) {
             if (!item.name || existingNames.has(item.name.toLowerCase())) continue;
-            
+
             const isWeakArea = Boolean(item.isWeakArea);
             const difficulty = isWeakArea ? Math.max(4, Number(item.difficulty || 4)) : Number(item.difficulty || item.suggestedDifficulty || 3);
-            const marks = Number(item.weightage || item.marks || 10);
+            const marks = Math.max(1, Number(item.weightage || item.marks || 10));
             const courseName = item.course || defaultCourse || 'General';
-            const baseScore = marks / difficulty;
 
             docsToInsert.push({
                 user: req.user._id,
@@ -107,7 +148,12 @@ const bulkCreateTopics = async (req, res) => {
                 marks,
                 difficulty,
                 isWeakArea,
-                priorityScore: parseFloat((isWeakArea ? baseScore * 1.5 : baseScore).toFixed(2)),
+                priorityScore: computePriorityScore({
+                    marks,
+                    difficulty,
+                    isWeakArea,
+                    repetition: 0
+                }),
                 nextReviewDate: new Date()
             });
             existingNames.add(item.name.toLowerCase());
@@ -132,6 +178,9 @@ const bulkCreateTopics = async (req, res) => {
 const toggleWeakArea = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid topic ID.' });
+        }
         const topic = await StudyTopic.findOne({ _id: id, user: req.user._id });
         if (!topic) {
             return res.status(404).json({ message: 'Topic not found or unauthorized.' });
@@ -156,6 +205,9 @@ const toggleWeakArea = async (req, res) => {
 const updateTopicReview = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid topic ID.' });
+        }
         const rawRating = req.body.rating ?? req.body.quality ?? req.body.score;
         const rating = Number(rawRating);
 
@@ -219,10 +271,13 @@ const updateTopicReview = async (req, res) => {
 const updateTopicDifficulty = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid topic ID.' });
+        }
         const { difficulty } = req.body;
 
         const diff = Number(difficulty);
-        if (!diff || diff < 1 || diff > 5) {
+        if (!Number.isFinite(diff) || diff < 1 || diff > 5) {
             return res.status(400).json({ message: 'Difficulty must be a number between 1 and 5.' });
         }
 
@@ -232,7 +287,14 @@ const updateTopicDifficulty = async (req, res) => {
         }
 
         topic.difficulty = diff;
-        topic.priorityScore = parseFloat((topic.marks / diff).toFixed(2));
+        topic.priorityScore = computePriorityScore({
+            marks: topic.marks,
+            difficulty: diff,
+            isWeakArea: topic.isWeakArea,
+            repetition: topic.repetition,
+            easeFactor: topic.easeFactor,
+            lastConfidenceScore: topic.lastConfidenceScore
+        });
         await topic.save();
 
         res.status(200).json({
@@ -248,6 +310,9 @@ const updateTopicDifficulty = async (req, res) => {
 const deleteTopic = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid topic ID.' });
+        }
         const topic = await StudyTopic.findOneAndDelete({ _id: id, user: req.user._id });
 
         if (!topic) {
@@ -268,15 +333,20 @@ const bulkDeleteTopics = async (req, res) => {
             return res.status(400).json({ message: 'Please provide an array of topicIds to delete.' });
         }
 
+        const validIds = topicIds.filter((id) => mongoose.isValidObjectId(id));
+        if (validIds.length === 0) {
+            return res.status(400).json({ message: 'Please provide valid topic IDs to delete.' });
+        }
+
         const result = await StudyTopic.deleteMany({
-            _id: { $in: topicIds },
+            _id: { $in: validIds },
             user: req.user._id
         });
 
         res.status(200).json({
             message: `Successfully deleted ${result.deletedCount} topics`,
             deletedCount: result.deletedCount,
-            deletedIds: topicIds
+            deletedIds: validIds
         });
     } catch (error) {
         res.status(500).json({ message: 'Error deleting topics in bulk', error: error.message });
@@ -309,12 +379,52 @@ const deleteCourseTopics = async (req, res) => {
     }
 };
 
+// Batch-set weak areas (e.g. from user weak-area onboarding check-in) and recalculate priorities
+const batchUpdateWeakAreas = async (req, res) => {
+    try {
+        const { weakTopicIds } = req.body;
+        if (!Array.isArray(weakTopicIds)) {
+            return res.status(400).json({ message: 'Please provide an array of weakTopicIds.' });
+        }
+
+        const weakSet = new Set(
+            weakTopicIds.filter((id) => mongoose.isValidObjectId(id)).map((id) => String(id))
+        );
+
+        const userTopics = await StudyTopic.find({ user: req.user._id });
+        const updatedTopics = [];
+
+        for (const topic of userTopics) {
+            const shouldBeWeak = weakSet.has(String(topic._id));
+            if (topic.isWeakArea !== shouldBeWeak) {
+                topic.isWeakArea = shouldBeWeak;
+                if (shouldBeWeak && topic.difficulty < 4) {
+                    topic.difficulty = 4;
+                }
+                await topic.save();
+            }
+            updatedTopics.push(topic);
+        }
+
+        updatedTopics.sort((a, b) => (b.priorityScore || 0) - (a.priorityScore || 0));
+
+        res.status(200).json({
+            message: `Updated ${weakSet.size} weak area topic(s) and recalculated priorities.`,
+            weakCount: weakSet.size,
+            topics: updatedTopics
+        });
+    } catch (error) {
+        res.status(500).json({ message: 'Error updating weak areas', error: error.message });
+    }
+};
+
 module.exports = {
     getTopics,
     getTodayReviews,
     createTopic,
     bulkCreateTopics,
     toggleWeakArea,
+    batchUpdateWeakAreas,
     updateTopicReview,
     updateTopicDifficulty,
     deleteTopic,

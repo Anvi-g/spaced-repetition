@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { computePriorityScore } = require('../utils/priorityEngine');
 
 const studyTopicSchema = new mongoose.Schema(
     {
@@ -47,12 +48,18 @@ const studyTopicSchema = new mongoose.Schema(
             default: false,
             index: true
         },
-        // Priority score (marks / difficulty, boosted if weak area)
+        // Priority score (weightage * difficultyFactor * weakMultiplier * recallUrgency)
         priorityScore: {
             type: Number,
             default: function () {
-                const base = this.marks / (this.difficulty || 3);
-                return parseFloat((this.isWeakArea ? base * 1.5 : base).toFixed(2));
+                return computePriorityScore({
+                    marks: this.marks,
+                    difficulty: this.difficulty,
+                    isWeakArea: this.isWeakArea,
+                    repetition: this.repetition,
+                    easeFactor: this.easeFactor,
+                    lastConfidenceScore: this.lastConfidenceScore
+                });
             }
         },
         // SM-2 parameters
@@ -97,18 +104,53 @@ const studyTopicSchema = new mongoose.Schema(
                 rating: { type: Number, required: true },
                 intervalDays: { type: Number, required: true }
             }
-        ]
+        ],
+        // Persisted AI tutor caches so lessons & MCQs survive server restarts
+        cachedLesson: {
+            type: mongoose.Schema.Types.Mixed,
+            default: null
+        },
+        cachedLessonAt: {
+            type: Date,
+            default: null
+        },
+        cachedQuiz: {
+            type: mongoose.Schema.Types.Mixed,
+            default: null
+        },
+        cachedQuizAt: {
+            type: Date,
+            default: null
+        }
     },
     {
         timestamps: true
     }
 );
 
-// Recalculate priority score before saving
+// Compound indexes for fast per-user priority sorting, due-today queries, and course filtering
+studyTopicSchema.index({ user: 1, priorityScore: -1 });
+studyTopicSchema.index({ user: 1, nextReviewDate: 1 });
+studyTopicSchema.index({ user: 1, course: 1 });
+
+// Recalculate priority score automatically before saving
 studyTopicSchema.pre('save', function (next) {
-    if (this.isModified('marks') || this.isModified('difficulty') || this.isModified('isWeakArea')) {
-        const base = this.marks / (this.difficulty || 3);
-        this.priorityScore = parseFloat((this.isWeakArea ? base * 1.5 : base).toFixed(2));
+    if (
+        this.isModified('marks') ||
+        this.isModified('difficulty') ||
+        this.isModified('isWeakArea') ||
+        this.isModified('repetition') ||
+        this.isModified('easeFactor') ||
+        this.isModified('lastConfidenceScore')
+    ) {
+        this.priorityScore = computePriorityScore({
+            marks: this.marks,
+            difficulty: this.difficulty,
+            isWeakArea: this.isWeakArea,
+            repetition: this.repetition,
+            easeFactor: this.easeFactor,
+            lastConfidenceScore: this.lastConfidenceScore
+        });
     }
     next();
 });

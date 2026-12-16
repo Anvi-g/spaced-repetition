@@ -1,26 +1,33 @@
 const StudyTopic = require('../models/StudyTopic');
-const { generateTopicLesson, answerTopicQuestion, generateActiveRecallQuestion, gradeStudentAnswer } = require('../services/localTutorService');
+const {
+    generateTopicLesson,
+    streamTopicLesson,
+    answerTopicQuestion,
+    generateActiveRecallQuestion,
+    gradeStudentAnswer
+} = require('../services/localTutorService');
 const { calculateNextReview } = require('../utils/spacedRepetition');
 
-// @desc    Get an interactive lesson on a topic (replaces static GFG links)
+// @desc    Get an interactive lesson on a topic (with MongoDB persistence across restarts)
 // @route   POST /api/tutor/explain
 // @access  Private
 const explainTopic = async (req, res) => {
     try {
-        const { topicId, topicName, course } = req.body;
+        const { topicId, topicName, course, refresh } = req.body;
 
         let name = topicName;
         let courseName = course || 'General';
         let difficulty = 3;
         let reviewLevel = 0;
+        let topicDoc = null;
 
         if (topicId) {
-            const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
-            if (topic) {
-                name = topic.name;
-                courseName = topic.course || courseName;
-                difficulty = topic.difficulty;
-                reviewLevel = topic.reviewLevel;
+            topicDoc = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
+            if (topicDoc) {
+                name = topicDoc.name;
+                courseName = topicDoc.course || courseName;
+                difficulty = topicDoc.difficulty;
+                reviewLevel = topicDoc.reviewLevel;
             }
         }
 
@@ -28,10 +35,87 @@ const explainTopic = async (req, res) => {
             return res.status(400).json({ message: 'Please provide either a topicId or a topicName.' });
         }
 
-        const lesson = await generateTopicLesson(name, courseName, difficulty, reviewLevel);
+        const forceRefresh = req.query.refresh === 'true' || refresh === true;
+        if (!forceRefresh && topicDoc?.cachedLesson?.status === 'online') {
+            return res.status(200).json(topicDoc.cachedLesson);
+        }
+
+        const lesson = await generateTopicLesson(name, courseName, difficulty, reviewLevel, forceRefresh);
+
+        if (topicDoc && lesson?.status === 'online') {
+            topicDoc.cachedLesson = lesson;
+            topicDoc.cachedLessonAt = new Date();
+            await topicDoc.save().catch(() => {});
+        }
+
         res.status(200).json(lesson);
     } catch (error) {
         res.status(500).json({ message: 'Error generating lesson', error: error.message });
+    }
+};
+
+// @desc    Stream an interactive lesson over Server-Sent Events (SSE)
+// @route   POST /api/tutor/explain-stream
+// @access  Private
+const explainTopicStream = async (req, res) => {
+    try {
+        const { topicId, topicName, course, refresh } = req.body;
+
+        let name = topicName;
+        let courseName = course || 'General';
+        let difficulty = 3;
+        let reviewLevel = 0;
+        let topicDoc = null;
+
+        if (topicId) {
+            topicDoc = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
+            if (topicDoc) {
+                name = topicDoc.name;
+                courseName = topicDoc.course || courseName;
+                difficulty = topicDoc.difficulty;
+                reviewLevel = topicDoc.reviewLevel;
+            }
+        }
+
+        if (!name) {
+            return res.status(400).json({ message: 'Please provide either a topicId or a topicName.' });
+        }
+
+        res.setHeader('Content-Type', 'text/event-stream');
+        res.setHeader('Cache-Control', 'no-cache');
+        res.setHeader('Connection', 'keep-alive');
+        res.flushHeaders?.();
+
+        const sendEvent = (event, payload) => {
+            res.write(`event: ${event}\ndata: ${JSON.stringify(payload)}\n\n`);
+        };
+
+        const forceRefresh = req.query.refresh === 'true' || refresh === true;
+        if (!forceRefresh && topicDoc?.cachedLesson?.status === 'online') {
+            sendEvent('lesson', topicDoc.cachedLesson);
+            return res.end();
+        }
+
+        let tokenCount = 0;
+        const lesson = await streamTopicLesson(name, courseName, difficulty, reviewLevel, (chunk) => {
+            tokenCount += 1;
+            sendEvent('chunk', { chunk, tokenCount });
+        });
+
+        if (topicDoc && lesson?.status === 'online') {
+            topicDoc.cachedLesson = lesson;
+            topicDoc.cachedLessonAt = new Date();
+            await topicDoc.save().catch(() => {});
+        }
+
+        sendEvent('lesson', lesson);
+        res.end();
+    } catch (error) {
+        if (!res.headersSent) {
+            return res.status(500).json({ message: 'Error streaming lesson', error: error.message });
+        }
+        res.write(`event: error\ndata: ${JSON.stringify({ message: error.message })}\n\n`);
+        res.end();
     }
 };
 
@@ -127,22 +211,25 @@ const gradeQuizAttempt = async (req, res) => {
     }
 };
 
-// @desc    Get dynamic active-recall quiz question from AI model or CS knowledge base
+// @desc    Get dynamic active-recall quiz question from AI model (persisted in MongoDB)
 // @route   POST /api/tutor/quiz-question
 // @access  Private
 const getQuizQuestion = async (req, res) => {
+    let resolvedName = req.body?.topicName || 'this topic';
     try {
         const { topicId, topicName, course, difficulty } = req.body;
         let name = topicName;
         let courseName = course || 'General';
         let diff = Number(difficulty) || 3;
+        let topicDoc = null;
 
         if (topicId) {
-            const topic = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
-            if (topic) {
-                name = topic.name;
-                courseName = topic.course || courseName;
-                diff = topic.difficulty || diff;
+            topicDoc = await StudyTopic.findOne({ _id: topicId, user: req.user._id });
+            if (topicDoc) {
+                name = topicDoc.name;
+                resolvedName = topicDoc.name;
+                courseName = topicDoc.course || courseName;
+                diff = topicDoc.difficulty || diff;
             }
         }
 
@@ -151,13 +238,23 @@ const getQuizQuestion = async (req, res) => {
         }
 
         const forceRefresh = req.query.refresh === 'true' || req.body?.refresh === true;
+        if (!forceRefresh && topicDoc?.cachedQuiz?.status === 'online') {
+            return res.status(200).json(topicDoc.cachedQuiz);
+        }
+
         const quizData = await generateActiveRecallQuestion(name, courseName, diff, forceRefresh);
+
+        if (topicDoc && quizData?.status === 'online') {
+            topicDoc.cachedQuiz = quizData;
+            topicDoc.cachedQuizAt = new Date();
+            await topicDoc.save().catch(() => {});
+        }
+
         res.status(200).json(quizData);
     } catch (error) {
         console.error('Quiz generation error:', error.message);
-        const safeName = req.body?.topicName || 'this topic';
         res.status(503).json({
-            message: `Unable to generate recall questions for "${safeName}". Local AI model (Ollama) is offline or timed out.`,
+            message: `Unable to generate recall questions for "${resolvedName}". Local AI model (Ollama) is offline or timed out.`,
             error: error.message
         });
     }
@@ -204,4 +301,11 @@ const getTutorStatus = async (req, res) => {
     }
 };
 
-module.exports = { explainTopic, askQuestion, gradeQuizAttempt, getQuizQuestion, getTutorStatus };
+module.exports = {
+    explainTopic,
+    explainTopicStream,
+    askQuestion,
+    gradeQuizAttempt,
+    getQuizQuestion,
+    getTutorStatus
+};

@@ -1,5 +1,6 @@
 const { parsePdfSyllabus } = require('../utils/syllabusParser');
 const StudyTopic = require('../models/StudyTopic');
+const { computePriorityScore } = require('../utils/priorityEngine');
 
 // Helper to extract clean course name from filename
 const extractCourseFromFilename = (fileName) => {
@@ -85,7 +86,7 @@ const uploadAndImport = async (req, res) => {
         for (const item of result.topics) {
             if (!item.name || existingNames.has(item.name.toLowerCase())) continue;
 
-            const marks = Number(item.weightage || 10);
+            const marks = Math.max(1, Number(item.weightage || 10));
             const difficulty = Number(item.suggestedDifficulty || 3);
             docsToInsert.push({
                 user: req.user._id,
@@ -95,7 +96,7 @@ const uploadAndImport = async (req, res) => {
                 sourceFile: fileName,
                 marks,
                 difficulty,
-                priorityScore: parseFloat((marks / difficulty).toFixed(2)),
+                priorityScore: computePriorityScore({ marks, difficulty, isWeakArea: false, repetition: 0 }),
                 nextReviewDate: new Date() // Available immediately for spaced repetition
             });
             existingNames.add(item.name.toLowerCase());

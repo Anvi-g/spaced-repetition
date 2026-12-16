@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
 const { parsePdfSyllabus } = require('../utils/syllabusParser');
+const { computePriorityScore } = require('../utils/priorityEngine');
 const StudyTopic = require('../models/StudyTopic');
 const User = require('../models/User');
 
@@ -63,7 +64,7 @@ async function run() {
                 sourceFile: baseName,
                 marks,
                 difficulty: diff,
-                priorityScore: parseFloat((marks / diff).toFixed(2)),
+                priorityScore: computePriorityScore({ marks, difficulty: diff, isWeakArea: false, repetition: 0 }),
                 nextReviewDate: new Date()
             });
             existingSet.add(t.name.toLowerCase());

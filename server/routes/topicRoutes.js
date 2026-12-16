@@ -6,6 +6,7 @@ const {
     createTopic,
     bulkCreateTopics,
     toggleWeakArea,
+    batchUpdateWeakAreas,
     updateTopicReview,
     updateTopicDifficulty,
     deleteTopic,
@@ -22,6 +23,7 @@ router.route('/')
     .post(createTopic);
 
 router.post('/bulk', bulkCreateTopics);
+router.put('/weak-batch', batchUpdateWeakAreas);
 router.delete('/bulk', bulkDeleteTopics);
 router.delete('/course/:courseName', deleteCourseTopics);
 router.get('/today', getTodayReviews);
