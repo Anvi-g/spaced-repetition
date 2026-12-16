@@ -12,7 +12,7 @@ export default function SanctuaryBackground({
   imageUrl = '/study-sanctuary-bg.jpg',
   showParticles = true,
   particleCount = 32,
-  opacity = 90
+  opacity = 100
 }) {
   const canvasRef = useRef(null);
 
@@ -260,23 +260,14 @@ export default function SanctuaryBackground({
 
       </div>
 
-      {/* Soft Ambient Tint for Contrast and Text Readability */}
-      <div className="absolute inset-0 bg-stone-900/10 backdrop-blur-[1px]" />
-
-      {/* Sunbeam Light Sweep - Afternoon conservatory sunlight */}
+      {/* Clean neutral sunlight sweep without colored red/blue hue washes */}
       <div
-        className="absolute inset-[-20%] animate-sunbeam pointer-events-none opacity-30 mix-blend-screen"
+        className="absolute inset-[-20%] animate-sunbeam pointer-events-none opacity-20 mix-blend-screen"
         style={{
           background:
-            'radial-gradient(ellipse at 75% 20%, rgba(255, 245, 215, 0.35) 0%, rgba(255, 235, 185, 0.15) 35%, rgba(247, 200, 211, 0.05) 60%, transparent 80%), ' +
-            'linear-gradient(118deg, transparent 20%, rgba(255, 250, 230, 0.15) 36%, rgba(255, 242, 200, 0.28) 44%, rgba(255, 250, 230, 0.08) 54%, transparent 72%)'
+            'radial-gradient(ellipse at 75% 20%, rgba(255, 250, 235, 0.30) 0%, rgba(255, 245, 215, 0.12) 40%, transparent 75%)'
         }}
       />
-
-      {/* Ambient Colored Radial Foundation Orbs */}
-      <div className="absolute top-[-10%] left-[-8%] w-[65%] h-[65%] rounded-full bg-[#F7C8D3]/15 blur-[160px] animate-float" />
-      <div className="absolute top-[45%] right-[-10%] w-[60%] h-[60%] rounded-full bg-[#A8B58A]/15 blur-[170px] animate-float-delayed" />
-      <div className="absolute bottom-[-10%] left-[20%] w-[55%] h-[55%] rounded-full bg-[#FFF7E6]/40 blur-[150px]" />
 
       {/* Floating Golden Study Dust Motes Canvas */}
       {showParticles && (

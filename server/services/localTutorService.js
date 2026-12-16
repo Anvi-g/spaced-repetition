@@ -1,7 +1,32 @@
-// ! Local AI Tutor & Active-Recall Question Generation Service
-// ! Connects to local Ollama instance (qwen2.5:3b / qwen3:8b) with deep internet CS knowledge fallback
+// ! AI Tutor & Active-Recall Question Generation Service
+// ! Supports Google Gemini REST API (GEMINI_API_KEY) and local Ollama (qwen2.5:3b / qwen3:8b) with CS knowledge fallback
 const OLLAMA_HOST = process.env.OLLAMA_HOST || 'http://127.0.0.1:11434';
 const OLLAMA_MODEL = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
+const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+
+function isGeminiConfigured() {
+    return Boolean(process.env.GEMINI_API_KEY?.trim());
+}
+
+function getGeminiModel() {
+    return process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
+}
+
+function getModelLabel() {
+    if (isGeminiConfigured() && process.env.AI_PROVIDER !== 'ollama') {
+        return `Gemini AI (${getGeminiModel()})`;
+    }
+    return `Local AI Model (${OLLAMA_MODEL})`;
+}
+
+function extractGeminiText(data) {
+    const parts = data?.candidates?.[0]?.content?.parts;
+    if (!Array.isArray(parts)) return '';
+    return parts
+        .map((part) => (typeof part?.text === 'string' ? part.text : ''))
+        .join('')
+        .trim();
+}
 
 // Curated library of verified direct articles from CE1 & standard CS curriculum
 const VERIFIED_ARTICLES = {
@@ -54,6 +79,157 @@ function getDirectArticleUrl(topicName) {
         }
     }
     return `https://www.geeksforgeeks.org/search-results/?q=${encodeURIComponent(topicName)}`;
+}
+
+/**
+ * Sends prompt to Google Gemini REST API (generateContent).
+ */
+async function queryGemini(prompt, systemPrompt, customOptions = {}) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+        throw new Error('GEMINI_API_KEY is not configured.');
+    }
+
+    const model = getGeminiModel();
+    const timeoutDuration = customOptions.timeoutMs || 60000;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutDuration);
+
+    try {
+        const generationConfig = {
+            temperature: customOptions.temperature !== undefined ? customOptions.temperature : 0.6,
+            maxOutputTokens: customOptions.num_predict || 2048
+        };
+        if (customOptions.format === 'json') {
+            generationConfig.responseMimeType = 'application/json';
+        }
+
+        const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({
+                    ...(systemPrompt ? { systemInstruction: { parts: [{ text: systemPrompt }] } } : {}),
+                    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                    generationConfig
+                })
+            }
+        );
+
+        clearTimeout(timeout);
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            throw new Error(data?.error?.message || `Gemini HTTP Error: ${response.status}`);
+        }
+
+        return extractGeminiText(data);
+    } catch (err) {
+        clearTimeout(timeout);
+        throw err;
+    }
+}
+
+/**
+ * Streams prompt chunks from Google Gemini REST API (streamGenerateContent?alt=sse).
+ */
+async function streamQueryGemini(prompt, systemPrompt, customOptions = {}, onChunk = () => {}) {
+    const apiKey = process.env.GEMINI_API_KEY?.trim();
+    if (!apiKey) {
+        throw new Error('GEMINI_API_KEY is not configured.');
+    }
+
+    const model = getGeminiModel();
+    const timeoutDuration = customOptions.timeoutMs || 60000;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutDuration);
+
+    try {
+        const generationConfig = {
+            temperature: customOptions.temperature !== undefined ? customOptions.temperature : 0.5,
+            maxOutputTokens: customOptions.num_predict || 2048
+        };
+        if (customOptions.format === 'json') {
+            generationConfig.responseMimeType = 'application/json';
+        }
+
+        const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: controller.signal,
+                body: JSON.stringify({
+                    ...(systemPrompt ? { systemInstruction: { parts: [{ text: systemPrompt }] } } : {}),
+                    contents: [{ role: 'user', parts: [{ text: prompt }] }],
+                    generationConfig
+                })
+            }
+        );
+
+        if (!response.ok || !response.body) {
+            const errData = await response.json().catch(() => ({}));
+            throw new Error(errData?.error?.message || `Gemini Streaming HTTP Error: ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let fullOutput = '';
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('data:')) continue;
+                const payload = trimmed.slice(5).trim();
+                if (!payload || payload === '[DONE]') continue;
+                try {
+                    const chunkObj = JSON.parse(payload);
+                    const textChunk = extractGeminiText(chunkObj);
+                    if (textChunk) {
+                        fullOutput += textChunk;
+                        onChunk(textChunk);
+                    }
+                } catch {
+                    // Ignore partial SSE JSON fragments
+                }
+            }
+        }
+
+        clearTimeout(timeout);
+        return fullOutput.trim();
+    } catch (err) {
+        clearTimeout(timeout);
+        throw err;
+    }
+}
+
+/**
+ * Unified AI query helper: uses Gemini when GEMINI_API_KEY is set, otherwise local Ollama.
+ */
+async function queryAI(prompt, systemPrompt, customOptions = {}) {
+    if (isGeminiConfigured() && process.env.AI_PROVIDER !== 'ollama') {
+        return queryGemini(prompt, systemPrompt, customOptions);
+    }
+    return queryOllama(prompt, systemPrompt, customOptions);
+}
+
+/**
+ * Unified streaming AI helper: uses Gemini SSE when GEMINI_API_KEY is set, otherwise local Ollama.
+ */
+async function streamQueryAI(prompt, systemPrompt, customOptions = {}, onChunk = () => {}) {
+    if (isGeminiConfigured() && process.env.AI_PROVIDER !== 'ollama') {
+        return streamQueryGemini(prompt, systemPrompt, customOptions, onChunk);
+    }
+    return streamQueryOllama(prompt, systemPrompt, customOptions, onChunk);
 }
 
 /**
@@ -275,7 +451,7 @@ Generate all 4 multiple-choice questions at once in valid JSON matching this sch
   ]
 }`;
 
-    const rawResponse = await queryOllama(userPrompt, systemPrompt, {
+    const rawResponse = await queryAI(userPrompt, systemPrompt, {
         format: 'json',
         timeoutMs: 90000,
         temperature: 0.6,
@@ -315,7 +491,7 @@ Generate all 4 multiple-choice questions at once in valid JSON matching this sch
     const primary = validQuestions[0];
     const aiResult = {
         status: 'online',
-        source: `Local AI Model (${OLLAMA_MODEL})`,
+        source: getModelLabel(),
         topic: clean,
         course,
         difficulty,
@@ -419,7 +595,7 @@ Generate a concise, high-yield study lesson for a CS student studying "${clean}"
     const systemPrompt = `You are a distinguished Computer Science professor specializing in "${course}". Teach "${clean}" clearly and concisely with technical rigor. Output MUST be valid JSON only.`;
 
     try {
-        const rawResponse = await queryOllama(prompt, systemPrompt, {
+        const rawResponse = await queryAI(prompt, systemPrompt, {
             format: 'json',
             timeoutMs: 35000,
             temperature: 0.5,
@@ -432,7 +608,7 @@ Generate a concise, high-yield study lesson for a CS student studying "${clean}"
             if (parsed && parsed.concept) {
                 const lesson = {
                     status: 'online',
-                    source: `Local AI Model (${OLLAMA_MODEL})`,
+                    source: getModelLabel(),
                     topic: clean,
                     difficulty,
                     reviewLevel,
@@ -477,7 +653,7 @@ Generate a concise, high-yield study lesson for a CS student studying "${clean}"
     const systemPrompt = `You are a distinguished Computer Science professor specializing in "${course}". Teach "${clean}" clearly and concisely with technical rigor. Output MUST be valid JSON only.`;
 
     try {
-        const rawResponse = await streamQueryOllama(
+        const rawResponse = await streamQueryAI(
             prompt,
             systemPrompt,
             {
@@ -494,7 +670,7 @@ Generate a concise, high-yield study lesson for a CS student studying "${clean}"
             if (parsed && parsed.concept) {
                 const lesson = {
                     status: 'online',
-                    source: `Local AI Model (${OLLAMA_MODEL})`,
+                    source: getModelLabel(),
                     topic: clean,
                     difficulty,
                     reviewLevel,
@@ -543,7 +719,7 @@ Output valid JSON only with keys:
     const systemPrompt = `You are a rigorous Computer Science professor grading an active recall response. Output valid JSON only.`;
 
     try {
-        const raw = await queryOllama(prompt, systemPrompt, {
+        const raw = await queryAI(prompt, systemPrompt, {
             format: 'json',
             timeoutMs: 25000,
             temperature: 0.3,
@@ -593,7 +769,7 @@ async function answerTopicQuestion(topicName, question, course = 'General') {
 Answer the student's question concisely, directly, and with rigorous technical accuracy in under 150 words. If code is relevant, provide a concise 2-3 line example.`;
 
     try {
-        const response = await queryOllama(question, systemPrompt, {
+        const response = await queryAI(question, systemPrompt, {
             timeoutMs: 25000,
             temperature: 0.6,
             num_predict: 350
@@ -601,7 +777,7 @@ Answer the student's question concisely, directly, and with rigorous technical a
 
         const result = {
             status: 'online',
-            source: `Local AI Model (${OLLAMA_MODEL})`,
+            source: getModelLabel(),
             topic: cleanTopic,
             answer: response || 'Clear architectural mechanism and runtime contract verified.',
             links: {
@@ -630,8 +806,16 @@ module.exports = {
     generateActiveRecallQuestion,
     gradeStudentAnswer,
     getDirectArticleUrl,
+    queryAI,
+    streamQueryAI,
+    queryGemini,
+    streamQueryGemini,
     queryOllama,
     streamQueryOllama,
+    isGeminiConfigured,
+    getGeminiModel,
+    getModelLabel,
+    extractGeminiText,
     cleanAndParseJSON,
     getStructuredFallback
 };

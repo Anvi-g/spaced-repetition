@@ -3,7 +3,10 @@ const assert = require('node:assert/strict');
 const {
     cleanAndParseJSON,
     getDirectArticleUrl,
-    getStructuredFallback
+    getStructuredFallback,
+    extractGeminiText,
+    getModelLabel,
+    isGeminiConfigured
 } = require('../services/localTutorService');
 
 test('cleanAndParseJSON parses fenced JSON with <think> blocks and trailing commas', () => {
@@ -48,4 +51,26 @@ test('getStructuredFallback returns ai_offline status and domain-specific conten
     assert.ok(norm.concept.includes('1NF'));
     assert.ok(norm.codeExample.includes('CREATE TABLE'));
     assert.ok(Array.isArray(norm.traps) && norm.traps.length === 2);
+});
+
+test('extractGeminiText and getModelLabel reflect Gemini configuration cleanly', () => {
+    assert.equal(
+        extractGeminiText({
+            candidates: [{ content: { parts: [{ text: '{"concept":"ACID"}' }] } }]
+        }),
+        '{"concept":"ACID"}'
+    );
+    const prevKey = process.env.GEMINI_API_KEY;
+    const prevModel = process.env.GEMINI_MODEL;
+    process.env.GEMINI_API_KEY = 'test-gemini-key';
+    process.env.GEMINI_MODEL = 'gemini-2.5-flash';
+    try {
+        assert.equal(isGeminiConfigured(), true);
+        assert.equal(getModelLabel(), 'Gemini AI (gemini-2.5-flash)');
+    } finally {
+        if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+        else process.env.GEMINI_API_KEY = prevKey;
+        if (prevModel === undefined) delete process.env.GEMINI_MODEL;
+        else process.env.GEMINI_MODEL = prevModel;
+    }
 });
