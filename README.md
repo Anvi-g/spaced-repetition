@@ -377,8 +377,8 @@ docker compose up --build
 ## ☁️ Deploying on Render + Vercel
 
 1. **MongoDB Atlas:** Create a cluster, add a DB user, allow `0.0.0.0/0` in **Network Access**, and copy your SRV URI (`/study_matrix`).
-2. **Render (Backend):** Deploy `server/` using [render.yaml](file:///home/anvi/Work/bee_proj/render.yaml) (`Root Directory: server`, `Build: npm install`, `Start: npm start`, `Health Check Path: /api/health`). Set `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (your Vercel URL), `GEMINI_API_KEY`, and `BREVO_API_KEY` + `BREVO_SENDER_EMAIL` (or `RESEND_API_KEY` + `RESEND_FROM_EMAIL`).
-3. **Vercel (Frontend):** Import `client/` (`Framework Preset: Vite`, `Build: npm run build`, `Output: dist`). Update `destination` in [client/vercel.json](file:///home/anvi/Work/bee_proj/client/vercel.json) if your Render URL differs from `https://study-matrix-api.onrender.com`, and leave `VITE_API_URL` unset so `/api/*` proxies same-origin for `httpOnly` cookies.
+2. **Render (Backend):** Deploy `server/` using [`render.yaml`](render.yaml) (`Root Directory: server`, `Build: npm install`, `Start: npm start`, `Health Check Path: /api/health`). Set `NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `CLIENT_URL` (your Vercel URL), `GEMINI_API_KEY`, and `BREVO_API_KEY` + `BREVO_SENDER_EMAIL` (or `RESEND_API_KEY` + `RESEND_FROM_EMAIL`).
+3. **Vercel (Frontend):** Import `client/` (`Framework Preset: Vite`, `Build: npm run build`, `Output: dist`). Update `destination` in [`client/vercel.json`](client/vercel.json) if your Render URL differs from `https://study-matrix-api.onrender.com`, and leave `VITE_API_URL` unset so `/api/*` proxies same-origin for `httpOnly` cookies.
 
 ---
 
@@ -398,7 +398,7 @@ npm run create-admin -- [email] [password] [name]
 
 ## ⚙️ Environment Variables
 
-Configure your `server/.env` file (see [server/.env.example](file:///home/anvi/Work/bee_proj/server/.env.example)):
+Configure your `server/.env` file (see [`server/.env.example`](server/.env.example)):
 
 | Variable | Description | Default / Example |
 | :--- | :--- | :--- |
