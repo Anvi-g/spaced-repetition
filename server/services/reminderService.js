@@ -101,12 +101,90 @@ Best of luck with your revision!
 }
 
 /**
+ * Parses "Display Name <email@domain>" or "email@domain" into { name, email }.
+ */
+function parseSender(rawFrom = '', defaultName = 'Study Matrix') {
+    const trimmed = String(rawFrom || '').trim();
+    const match = /^(.*?)\s*<([^<>]+)>$/.exec(trimmed);
+    if (match) {
+        return {
+            name: match[1].trim().replace(/^["']|["']$/g, '') || defaultName,
+            email: match[2].trim()
+        };
+    }
+    return {
+        name: defaultName,
+        email: trimmed
+    };
+}
+
+function isEmailConfigured() {
+    return Boolean(process.env.BREVO_API_KEY?.trim() || process.env.RESEND_API_KEY?.trim());
+}
+
+/**
+ * Dispatches an email via the Brevo Transactional Email REST API (HTTPS port 443, works on Render Free tier).
+ */
+async function sendEmailViaBrevo({ to, toName, subject, text, html }) {
+    const apiKey = process.env.BREVO_API_KEY?.trim();
+    if (!apiKey) {
+        const err = new Error('Brevo API key is not configured. Please set BREVO_API_KEY.');
+        err.statusCode = 503;
+        throw err;
+    }
+
+    const rawSender =
+        process.env.BREVO_SENDER_EMAIL?.trim() ||
+        process.env.EMAIL_FROM?.trim() ||
+        '';
+    const sender = parseSender(rawSender);
+
+    if (!sender.email || !sender.email.includes('@')) {
+        const err = new Error('BREVO_SENDER_EMAIL is required (use your verified sender email in Brevo).');
+        err.statusCode = 503;
+        throw err;
+    }
+
+    const payload = {
+        sender,
+        to: [{ email: to, name: toName || to }],
+        subject,
+        textContent: text,
+        htmlContent: html || buildReminderHtml({ subject, text, recipientName: toName || 'Student' })
+    };
+
+    const response = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+            'api-key': apiKey,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+        },
+        body: JSON.stringify(payload)
+    });
+
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        const err = new Error(data?.message || 'Failed to send email via Brevo.');
+        err.statusCode = response.status >= 400 && response.status < 600 ? response.status : 502;
+        err.details = data;
+        throw err;
+    }
+
+    return {
+        ...data,
+        id: data?.messageId || null,
+        provider: 'brevo'
+    };
+}
+
+/**
  * Dispatches an email via the Resend REST API.
  */
 async function sendEmailViaResend({ to, subject, text, html }) {
     const apiKey = process.env.RESEND_API_KEY?.trim();
     if (!apiKey) {
-        const err = new Error('Email service is not configured. Please set RESEND_API_KEY in server/.env.');
+        const err = new Error('Email service is not configured. Please set BREVO_API_KEY or RESEND_API_KEY.');
         err.statusCode = 503;
         throw err;
     }
@@ -137,15 +215,33 @@ async function sendEmailViaResend({ to, subject, text, html }) {
         throw err;
     }
 
-    return data;
+    return {
+        ...data,
+        provider: 'resend'
+    };
+}
+
+/**
+ * Sends an email using Brevo (preferred when configured, works without a custom domain) or Resend fallback.
+ */
+async function sendEmail(options) {
+    if (process.env.BREVO_API_KEY?.trim()) {
+        return sendEmailViaBrevo(options);
+    }
+    if (process.env.RESEND_API_KEY?.trim()) {
+        return sendEmailViaResend(options);
+    }
+    const err = new Error('Email service is not configured. Set BREVO_API_KEY (+ BREVO_SENDER_EMAIL) or RESEND_API_KEY.');
+    err.statusCode = 503;
+    throw err;
 }
 
 /**
  * Checks users with saved Academic Calendar dates and emails reminders when a milestone enters reminderDays.
  */
 async function processDueCalendarReminders() {
-    if (!process.env.RESEND_API_KEY?.trim()) {
-        return { checked: 0, sent: 0, skipped: 'RESEND_API_KEY_MISSING' };
+    if (!isEmailConfigured()) {
+        return { checked: 0, sent: 0, skipped: 'EMAIL_PROVIDER_MISSING' };
     }
 
     const users = await User.find({ 'academicCalendar.selectedMilestone': { $exists: true } });
@@ -173,8 +269,9 @@ async function processDueCalendarReminders() {
         const digest = buildScheduledDigest(user, topics, milestone, daysRemaining);
 
         try {
-            await sendEmailViaResend({
+            await sendEmail({
                 to: user.email,
+                toName: user.name || 'Student',
                 subject: digest.subject,
                 text: digest.text,
                 html: digest.html
@@ -208,9 +305,13 @@ function startReminderScheduler(intervalMs = 60 * 60 * 1000) {
 }
 
 module.exports = {
+    parseSender,
+    isEmailConfigured,
     computeDaysRemaining,
     buildReminderHtml,
     buildScheduledDigest,
+    sendEmail,
+    sendEmailViaBrevo,
     sendEmailViaResend,
     processDueCalendarReminders,
     startReminderScheduler
