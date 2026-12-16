@@ -260,10 +260,7 @@ export default function SanctuaryBackground({
 
       </div>
 
-      {/* Soft neutral background blur without any color tint so foreground content stays readable */}
-      <div className="absolute inset-0 backdrop-blur-[5px] pointer-events-none" />
-
-      {/* Clean neutral sunlight sweep without colored red/blue hue washes */}
+      {/* Clean neutral sunlight sweep without colored hue washes or blur */}
       <div
         className="absolute inset-[-20%] animate-sunbeam pointer-events-none opacity-20 mix-blend-screen"
         style={{

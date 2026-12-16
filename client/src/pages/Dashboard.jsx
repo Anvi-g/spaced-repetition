@@ -625,7 +625,7 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#2D3A47] relative overflow-x-hidden font-sans">
+    <div className="min-h-screen flex flex-col bg-[#141518] text-[#F3F1EC] relative overflow-x-hidden font-sans">
       
       {/* Animated Studio Ghibli Study Sanctuary Background (Ken Burns drift + sunbeams + floating dust motes) */}
       <SanctuaryBackground />
@@ -1048,13 +1048,13 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
           {/* RIGHT COLUMN: Soft UI Hero, Feed & Sequence Mode (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             
-            {/* Modern High-Fidelity Study Cafe Hero Showcase (Inspired by I Miss My Cafe + Ghibli) */}
-            <div className="glass-panel rounded-[36px] p-6 sm:p-8 relative overflow-hidden shadow-xl border border-white/90">
+            {/* Modern High-Fidelity Study Cafe Hero Showcase (Crisp Translucent Dark Glass) */}
+            <div className="glass-panel rounded-[36px] p-6 sm:p-8 relative overflow-hidden shadow-xl border border-white/15">
               <div
-                className="absolute inset-0 bg-cover bg-center opacity-45 mix-blend-multiply pointer-events-none"
+                className="absolute inset-0 bg-cover bg-center opacity-28 pointer-events-none"
                 style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-white/88 via-white/75 to-white/45 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#141518]/88 via-[#141518]/72 to-[#141518]/45 pointer-events-none" />
 
               <div className="relative z-10 max-w-xl space-y-3.5">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-block border border-white/60 text-[#2D3A47] text-xs font-semibold backdrop-blur-md">
@@ -1535,11 +1535,11 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Academic Calendar Milestone Email Preview Modal */}
       {isEmailModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setIsEmailModalOpen(false)} />
 
-          <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
-            <div className="px-6 py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.45)] rounded-3xl w-full max-w-lg max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#F3F1EC] bg-[#141518]/92">
+            <div className="px-6 py-4 bg-[#1c1e24]/90 border-b border-white/12 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2">
                 <Mail className="w-4 h-4 text-[#8B2C35]" />
                 <h3 className="text-base font-serif font-bold text-[#2D3A47]">Academic Calendar Revision Plan</h3>
@@ -1623,11 +1623,11 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Single Topic Delete Confirmation Modal */}
       {topicToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setTopicToDelete(null)} />
 
-          <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
-            <div className="px-6 py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.45)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#F3F1EC] bg-[#141518]/92">
+            <div className="px-6 py-4 bg-[#1c1e24]/90 border-b border-white/12 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-[#991B1B]">
                 <Trash2 className="w-4 h-4 text-[#DC2626]" />
                 <h3 className="text-base font-serif font-bold text-[#991B1B]">Delete Study Topic</h3>
@@ -1668,11 +1668,11 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Course / Handout Delete Confirmation Modal */}
       {courseToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-transparent backdrop-blur-md overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 overflow-y-auto">
           <div className="fixed inset-0" onClick={() => setCourseToDelete(null)} />
 
-          <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
-            <div className="px-6 py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
+          <div className="glass-panel border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.45)] rounded-3xl w-full max-w-md max-h-[90vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-150 my-auto text-[#F3F1EC] bg-[#141518]/92">
+            <div className="px-6 py-4 bg-[#1c1e24]/90 border-b border-white/12 flex items-center justify-between flex-shrink-0">
               <div className="flex items-center gap-2 text-[#991B1B]">
                 <Trash2 className="w-4 h-4 text-[#DC2626]" />
                 <h3 className="text-base font-serif font-bold text-[#991B1B]">Clear Course Handout</h3>
@@ -1713,7 +1713,7 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Floating Bulk Action Bar */}
       {selectionMode && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-white/78 backdrop-blur-2xl border border-white/75 shadow-2xl rounded-full px-6 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-[#141518]/92 border border-white/18 shadow-2xl rounded-full px-6 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
           <div className="text-xs text-[#2D3A47] font-semibold flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center font-bold">
               {selectedTopicIds.length}

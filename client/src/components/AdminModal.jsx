@@ -76,8 +76,8 @@ export default function AdminModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-transparent backdrop-blur-md animate-fade-in">
-      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-white/78 backdrop-blur-2xl border border-white/65 rounded-3xl shadow-[0_25px_60px_-15px_rgba(45,58,71,0.25)] overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 animate-fade-in">
+      <div className="relative w-full max-w-4xl max-h-[90vh] flex flex-col bg-[#141518]/92 border border-white/15 rounded-3xl shadow-[0_25px_60px_-15px_rgba(0,0,0,0.5)] overflow-hidden text-[#F3F1EC]">
         
         {/* Header */}
         <div className="flex items-center justify-between px-6 sm:px-8 py-5 border-b border-white/40 bg-white/20">
@@ -153,7 +153,7 @@ export default function AdminModal({ isOpen, onClose }) {
               {/* Telemetry KPI Cards */}
               <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
                 {/* Total Users */}
-                <div className="p-4 rounded-2xl bg-white/40 backdrop-blur-md border border-white/60 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-[#1e2026]/85 border border-white/12 shadow-xs space-y-1">
                   <div className="flex items-center justify-between text-[#82919F]">
                     <span className="text-[11px] font-bold uppercase tracking-wider">Registered</span>
                     <Users className="w-4 h-4 text-[#B46A72]" />
@@ -167,7 +167,7 @@ export default function AdminModal({ isOpen, onClose }) {
                 </div>
 
                 {/* Topics Matrix */}
-                <div className="p-4 rounded-2xl bg-white/40 backdrop-blur-md border border-white/60 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-[#1e2026]/85 border border-white/12 shadow-xs space-y-1">
                   <div className="flex items-center justify-between text-[#82919F]">
                     <span className="text-[11px] font-bold uppercase tracking-wider">Topics</span>
                     <BookOpen className="w-4 h-4 text-[#C49A45]" />
@@ -181,7 +181,7 @@ export default function AdminModal({ isOpen, onClose }) {
                 </div>
 
                 {/* Avg SM-2 Ease */}
-                <div className="p-4 rounded-2xl bg-white/40 backdrop-blur-md border border-white/60 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-[#1e2026]/85 border border-white/12 shadow-xs space-y-1">
                   <div className="flex items-center justify-between text-[#82919F]">
                     <span className="text-[11px] font-bold uppercase tracking-wider">Avg Ease</span>
                     <Award className="w-4 h-4 text-emerald-600" />
@@ -195,7 +195,7 @@ export default function AdminModal({ isOpen, onClose }) {
                 </div>
 
                 {/* AI Tutor Status */}
-                <div className="p-4 rounded-2xl bg-white/75 backdrop-blur-md border border-white/75 shadow-xs space-y-1">
+                <div className="p-4 rounded-2xl bg-[#1e2026]/85 border border-white/12 shadow-xs space-y-1">
                   <div className="flex items-center justify-between text-[#82919F]">
                     <span className="text-[11px] font-bold uppercase tracking-wider">
                       {stats?.ai?.endpoint?.includes('Gemini') ? 'Gemini AI' : 'AI Tutor'}
@@ -216,7 +216,7 @@ export default function AdminModal({ isOpen, onClose }) {
 
               {/* AI Models Telemetry */}
               {stats?.ai?.online && stats?.ai?.models?.length > 0 && (
-                <div className="p-4 rounded-2xl bg-white/70 backdrop-blur-md border border-white/70 space-y-2">
+                <div className="p-4 rounded-2xl bg-[#1e2026]/85 border border-white/12 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#2D3A47] flex items-center gap-1.5">
                       <Activity className="w-3.5 h-3.5 text-[#B46A72]" />
@@ -255,7 +255,7 @@ export default function AdminModal({ isOpen, onClose }) {
                   </span>
                 </div>
 
-                <div className="overflow-x-auto rounded-2xl border border-white/60 bg-white/30 backdrop-blur-md">
+                <div className="overflow-x-auto rounded-2xl border border-white/12 bg-[#1e2026]/85">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-white/50 bg-white/40 text-[#82919F] uppercase tracking-wider text-[10px] font-bold">

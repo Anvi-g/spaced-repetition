@@ -7,7 +7,7 @@ export default function Navbar({ onOpenUpload, onOpenAddTopic, onOpenAdmin }) {
   const isAdmin = user?.role === 'admin';
 
   return (
-    <header className="bg-white/76 backdrop-blur-2xl border-b border-white/80 sticky top-0 z-40 px-4 sm:px-8 py-3.5 shadow-[0_4px_24px_rgba(45,58,71,0.08)] transition-all">
+    <header className="bg-[#141518]/85 border-b border-white/15 sticky top-0 z-40 px-4 sm:px-8 py-3.5 shadow-[0_4px_24px_rgba(0,0,0,0.35)] transition-all">
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
         
         {/* Brand */}

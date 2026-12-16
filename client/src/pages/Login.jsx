@@ -29,11 +29,11 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#FAF7F2] font-sans">
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#141518] font-sans">
       <SanctuaryBackground />
 
       <div className="w-full max-w-md z-10">
-        <div className="glass-panel rounded-3xl p-8 sm:p-10 flex flex-col items-center border border-white/65 shadow-[0_24px_64px_rgba(45,58,71,0.18)] bg-white/65 backdrop-blur-xl">
+        <div className="glass-panel rounded-3xl p-8 sm:p-10 flex flex-col items-center border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.45)] bg-[#141518]/82">
           
           {/* Logo Badge in Rosewood Gradient */}
           <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-[#B46A72] to-[#9e535b] flex items-center justify-center text-2xl font-bold text-[#FFF7E6] shadow-lg shadow-[#B46A72]/25 mb-4 ring-2 ring-white/80">

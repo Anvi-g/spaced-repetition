@@ -31,20 +31,20 @@ export default function TopicCard({
 
   // Format relative days until next review (warm library tags)
   const getDueLabel = () => {
-    if (isDueToday) return { text: 'Due Today', color: 'bg-[#F7C8D3]/45 text-[#8B2C35] border-[#B46A72]/30 font-bold' };
+    if (isDueToday) return { text: 'Due Today', color: 'bg-[#B46A72]/25 text-[#F0A3AA] border-[#B46A72]/40 font-bold' };
     const diffDays = Math.ceil((reviewDate - now) / (1000 * 60 * 60 * 24));
-    if (diffDays <= 1) return { text: 'Due Tomorrow', color: 'bg-[#FFF7E6] text-[#8B2C35] border-[#B46A72]/30 font-bold' };
-    return { text: `In ${diffDays} days`, color: 'glass-block text-[#384A5A] border-white/50 font-semibold' };
+    if (diffDays <= 1) return { text: 'Due Tomorrow', color: 'bg-amber-500/20 text-[#F6C87A] border-amber-400/35 font-bold' };
+    return { text: `In ${diffDays} days`, color: 'glass-block text-[#CBD5E1] border-white/15 font-semibold' };
   };
 
   const dueInfo = getDueLabel();
 
   // Review level labels with warm study sanctuary chips
   const getLevelBadge = (level) => {
-    if (level === 0) return { label: 'L0 · New', bg: 'glass-block text-[#384A5A] border-white/50 font-bold' };
-    if (level <= 2) return { label: `L${level} · Learning`, bg: 'bg-[#F7C8D3]/40 text-[#8B2C35] border-[#B46A72]/30 font-bold' };
-    if (level <= 4) return { label: `L${level} · Retaining`, bg: 'bg-[#FFF7E6] text-[#8B2C35] border-[#B46A72]/35 font-bold' };
-    return { label: `L${level} · Mastered`, bg: 'bg-[#A8B58A]/35 text-[#375825] border-[#A8B58A]/50 font-extrabold' };
+    if (level === 0) return { label: 'L0 · New', bg: 'glass-block text-[#CBD5E1] border-white/15 font-bold' };
+    if (level <= 2) return { label: `L${level} · Learning`, bg: 'bg-[#B46A72]/25 text-[#F0A3AA] border-[#B46A72]/40 font-bold' };
+    if (level <= 4) return { label: `L${level} · Retaining`, bg: 'bg-amber-500/20 text-[#F6C87A] border-amber-400/35 font-bold' };
+    return { label: `L${level} · Mastered`, bg: 'bg-[#A8B58A]/25 text-[#A8D08D] border-[#A8B58A]/45 font-extrabold' };
   };
 
   const levelInfo = getLevelBadge(topic.reviewLevel || 0);
@@ -79,7 +79,7 @@ export default function TopicCard({
           onToggleSelect(topic._id);
         }
       }}
-      className={`glass-card rounded-2xl p-5 relative overflow-hidden group flex flex-col justify-between transition-all duration-300 backdrop-blur-xl shadow-[0_4px_24px_rgba(45,58,71,0.06)] cursor-default ${getBorderAccent()}`}
+      className={`glass-card rounded-2xl p-5 relative overflow-hidden group flex flex-col justify-between transition-all duration-300 shadow-[0_4px_24px_rgba(0,0,0,0.28)] cursor-default ${getBorderAccent()}`}
     >
       {/* Top Header Row with Course Code & Status Badges */}
       <div>
@@ -201,7 +201,7 @@ export default function TopicCard({
           </div>
 
           {/* Box 3: Priority Score */}
-          <div className="h-16 rounded-xl border border-[#B46A72]/25 bg-[#F7C8D3]/35 backdrop-blur-md p-2 flex flex-col items-center justify-between text-center shadow-xs overflow-hidden">
+          <div className="h-16 rounded-xl border border-[#B46A72]/35 bg-[#B46A72]/22 p-2 flex flex-col items-center justify-between text-center shadow-xs overflow-hidden">
             <span className="text-[10px] uppercase font-bold text-[#8B2C35] tracking-wider">Priority</span>
             <span className="text-sm font-extrabold text-[#8B2C35]">
               {Number(topic.priorityScore || (topic.marks / (topic.difficulty || 3))).toFixed(2)}
@@ -255,7 +255,7 @@ export default function TopicCard({
                         : step <= 4
                         ? 'bg-[#B46A72]'
                         : 'bg-[#486b36]'
-                      : 'bg-stone-300/80'
+                      : 'bg-white/15'
                   }`}
                 />
               );
