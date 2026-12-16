@@ -138,7 +138,7 @@ export default function LocalTutorDrawer({
       setLessonData(data);
     } catch (err) {
       console.error('Explanation fetch failed:', err);
-      setErrorExplain(err.response?.data?.message || err.message || 'Unable to connect to Local AI Tutor.');
+      setErrorExplain(err.response?.data?.message || err.message || 'Unable to connect to AI Tutor.');
     } finally {
       setLoadingExplain(false);
     }
@@ -161,7 +161,7 @@ export default function LocalTutorDrawer({
       .catch((err) => {
         if (!active) return;
         console.error('Explanation fetch failed:', err);
-        setErrorExplain(err.response?.data?.message || err.message || 'Unable to connect to Local AI Tutor.');
+        setErrorExplain(err.response?.data?.message || err.message || 'Unable to connect to AI Tutor.');
       })
       .finally(() => {
         if (active) setLoadingExplain(false);
@@ -211,13 +211,13 @@ export default function LocalTutorDrawer({
         sender: 'tutor',
         text: res.data.answer || res.data.reply || 'I could not synthesize an answer at this time.',
         links: res.data.links || null,
-        source: res.data.source || 'Local AI'
+        source: res.data.source || 'Gemini AI'
       };
 
       setChatHistory((prev) => [...prev, tutorResponse]);
     } catch (err) {
       console.error('Doubt failed:', err);
-      const errMsg = err.response?.data?.message || 'Unable to reach local AI tutor. Please check Ollama server status.';
+      const errMsg = err.response?.data?.message || 'Unable to reach AI Tutor. Please verify GEMINI_API_KEY configuration.';
       setChatHistory((prev) => [
         ...prev,
         {
@@ -278,10 +278,10 @@ export default function LocalTutorDrawer({
 
       {/* AI Tutor Slide-out Drawer Panel */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-        <div className="w-screen max-w-xl bg-white/30 backdrop-blur-2xl border-l border-white/45 shadow-[-20px_0_64px_rgba(45,58,71,0.18)] flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250 text-[#2D3A47]">
+        <div className="w-screen max-w-xl bg-white/90 backdrop-blur-2xl border-l border-white/60 shadow-[-20px_0_64px_rgba(45,58,71,0.18)] flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250 text-[#2D3A47]">
           
           {/* Header */}
-          <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white/75 backdrop-blur-md border-b border-white/60 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#8B2C35] shadow-xs flex-shrink-0">
                 <Brain className="w-5 h-5" />
@@ -301,7 +301,7 @@ export default function LocalTutorDrawer({
                           ? 'bg-emerald-50/80 text-emerald-800 border-emerald-300/80 shadow-2xs'
                           : 'bg-amber-50/80 text-amber-800 border-amber-300/80'
                       }`}
-                      title={ollamaStatus.online ? `Connected: ${ollamaStatus.activeModel} at ${ollamaStatus.host}` : 'Ollama not detected on port 11434'}
+                      title={ollamaStatus.online ? `Connected: ${ollamaStatus.activeModel} at ${ollamaStatus.host}` : 'AI Tutor offline (configure GEMINI_API_KEY)'}
                     >
                       <span className={`w-1.5 h-1.5 rounded-full ${ollamaStatus.online ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}`} />
                       <span>{ollamaStatus.online ? `Active (${ollamaStatus.activeModel})` : 'AI Standby'}</span>
@@ -383,7 +383,7 @@ export default function LocalTutorDrawer({
                       <p className="text-sm font-serif font-bold text-[#2D3A47]">
                         {streamTokens > 0
                           ? `Streaming live lesson (${streamTokens} tokens)...`
-                          : 'Generating structured lesson with Local AI...'}
+                          : 'Generating structured lesson with AI Tutor...'}
                       </p>
                       <p className="text-xs text-[#475569] font-medium">
                         Synthesizing core intuition, code blueprints & exam gotchas
@@ -418,7 +418,7 @@ export default function LocalTutorDrawer({
                     <div className="flex items-center justify-between text-[11px] text-[#475569] font-medium">
                       <span className="flex items-center gap-1.5 font-bold text-[#8B2C35]">
                         <Sparkles className="w-3.5 h-3.5" />
-                        {lessonData.source || 'Local AI Tutor'}
+                        {lessonData.source || 'AI Tutor'}
                       </span>
                       <button
                         onClick={() => fetchExplanation(true)}
@@ -565,7 +565,7 @@ export default function LocalTutorDrawer({
                         Ask any doubt regarding {topic.name}
                       </p>
                       <p className="text-[11px] text-[#475569] max-w-xs mx-auto">
-                        Your local AI tutor will explain edge cases, algorithm mechanics, and exam questions.
+                        Your AI tutor will explain edge cases, algorithm mechanics, and exam questions.
                       </p>
                     </div>
                   ) : (
@@ -602,7 +602,7 @@ export default function LocalTutorDrawer({
                   {loadingDoubt && (
                     <div className="flex items-center gap-2 text-xs text-[#8B2C35] p-2 font-medium">
                       <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Local AI tutor is generating answer...</span>
+                      <span>AI Tutor is generating answer...</span>
                     </div>
                   )}
                 </div>
@@ -665,7 +665,7 @@ export default function LocalTutorDrawer({
                   )}
 
                   <p className="text-[11px] text-[#475569] font-medium">
-                    Type your explanation from memory. The local AI will grade your recall depth and automatically calculate your next SuperMemo SM-2 interval!
+                    Type your explanation from memory. The AI Tutor will grade your recall depth and automatically calculate your next SuperMemo SM-2 interval!
                   </p>
                 </div>
 
@@ -687,7 +687,7 @@ export default function LocalTutorDrawer({
                     {grading ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin text-white" />
-                        Evaluating Active Recall with Ollama...
+                        Evaluating Active Recall with AI Tutor...
                       </>
                     ) : (
                       <>

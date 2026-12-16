@@ -194,10 +194,12 @@ export default function AdminModal({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                {/* Local AI Tutor Status */}
-                <div className="p-4 rounded-2xl bg-white/40 backdrop-blur-md border border-white/60 shadow-xs space-y-1">
+                {/* AI Tutor Status */}
+                <div className="p-4 rounded-2xl bg-white/75 backdrop-blur-md border border-white/75 shadow-xs space-y-1">
                   <div className="flex items-center justify-between text-[#82919F]">
-                    <span className="text-[11px] font-bold uppercase tracking-wider">Ollama AI</span>
+                    <span className="text-[11px] font-bold uppercase tracking-wider">
+                      {stats?.ai?.endpoint?.includes('Gemini') ? 'Gemini AI' : 'AI Tutor'}
+                    </span>
                     <Cpu className={`w-4 h-4 ${stats?.ai?.online ? 'text-emerald-600' : 'text-amber-500'}`} />
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -207,18 +209,18 @@ export default function AdminModal({ isOpen, onClose }) {
                     </span>
                   </div>
                   <div className="text-[10px] text-[#6E7C8A] truncate" title={stats?.ai?.activeModel}>
-                    Model: {stats?.ai?.activeModel || 'qwen2.5:3b'}
+                    Model: {stats?.ai?.activeModel || 'gemini-2.5-flash'}
                   </div>
                 </div>
               </div>
 
-              {/* Ollama Models Telemetry */}
+              {/* AI Models Telemetry */}
               {stats?.ai?.online && stats?.ai?.models?.length > 0 && (
-                <div className="p-4 rounded-2xl bg-white/35 backdrop-blur-md border border-white/55 space-y-2">
+                <div className="p-4 rounded-2xl bg-white/70 backdrop-blur-md border border-white/70 space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-xs font-bold text-[#2D3A47] flex items-center gap-1.5">
                       <Activity className="w-3.5 h-3.5 text-[#B46A72]" />
-                      Local Ollama Engine Inventory ({stats.ai.models.length} Models Loaded)
+                      AI Engine Inventory ({stats.ai.models.length} Active)
                     </span>
                     <span className="text-[10px] text-[#6E7C8A] font-mono">
                       {stats.ai.endpoint}

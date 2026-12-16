@@ -254,7 +254,7 @@ const getQuizQuestion = async (req, res) => {
     } catch (error) {
         console.error('Quiz generation error:', error.message);
         res.status(503).json({
-            message: `Unable to generate recall questions for "${resolvedName}". Local AI model (Ollama) is offline or timed out.`,
+            message: `Unable to generate recall questions for "${resolvedName}". AI Tutor (Gemini / Ollama) is offline or timed out.`,
             error: error.message
         });
     }
