@@ -36,8 +36,28 @@ import {
   SlidersHorizontal,
   Sparkles,
   AlertCircle,
-  RotateCcw
+  RotateCcw,
+  Flame
 } from 'lucide-react';
+
+const GRID_PAGE_SIZE = 8;
+
+function buildDefaultAcademicDates() {
+  const today = new Date();
+  const fa = new Date(today);
+  fa.setDate(fa.getDate() + 7);
+  const mid = new Date(today);
+  mid.setDate(mid.getDate() + 21);
+  const comp = new Date(today);
+  comp.setDate(comp.getDate() + 45);
+  return {
+    fa: fa.toISOString().split('T')[0],
+    midsem: mid.toISOString().split('T')[0],
+    compre: comp.toISOString().split('T')[0],
+    reminderDays: 3,
+    selectedMilestone: 'fa'
+  };
+}
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -45,44 +65,72 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState('all'); // 'all' | 'due' | 'mastered' | 'new'
+  const [selectedFilter, setSelectedFilter] = useState('all'); // 'all' | 'due' | 'weak' | 'mastered' | 'new'
   const [selectedCourse, setSelectedCourse] = useState('all');
+  const [visibleGridCount, setVisibleGridCount] = useState(GRID_PAGE_SIZE);
 
   const userDatesKey = user?.id || user?._id ? `study_matrix_academic_dates_${user.id || user._id}` : 'study_matrix_academic_dates';
 
-  // Academic Calendar Exam Dates State - stored in browser cookies per user
+  // Academic Calendar Exam Dates State - synced with server profile & browser cookies
   const [academicDates, setAcademicDates] = useState(() => {
-    const saved = getCookie('study_matrix_academic_dates');
+    const defaults = buildDefaultAcademicDates();
+    const serverCal = user?.academicCalendar;
+    if (serverCal && (serverCal.fa || serverCal.midsem || serverCal.compre)) {
+      return {
+        fa: serverCal.fa || defaults.fa,
+        midsem: serverCal.midsem || defaults.midsem,
+        compre: serverCal.compre || defaults.compre,
+        reminderDays: serverCal.reminderDays || 3,
+        selectedMilestone: serverCal.selectedMilestone || 'fa'
+      };
+    }
+    const saved = getCookie(userDatesKey) || getCookie('study_matrix_academic_dates');
     if (saved) {
       try {
-        return typeof saved === 'object' ? saved : JSON.parse(saved);
+        return { ...defaults, ...(typeof saved === 'object' ? saved : JSON.parse(saved)) };
       } catch (_) {}
     }
-    const today = new Date();
-    const fa = new Date(today); fa.setDate(fa.getDate() + 7);
-    const mid = new Date(today); mid.setDate(mid.getDate() + 21);
-    const comp = new Date(today); comp.setDate(comp.getDate() + 45);
-    return {
-      fa: fa.toISOString().split('T')[0],
-      midsem: mid.toISOString().split('T')[0],
-      compre: comp.toISOString().split('T')[0],
-      reminderDays: 3,
-      selectedMilestone: 'fa'
-    };
+    return defaults;
   });
 
-  // Sync user-specific academic dates cookie whenever user context updates
+  // Load synced academic calendar from backend whenever user session loads
   useEffect(() => {
-    if (user?.id || user?._id) {
-      const userKey = `study_matrix_academic_dates_${user.id || user._id}`;
-      const savedUserDates = getCookie(userKey);
-      if (savedUserDates) {
-        try {
-          setAcademicDates(typeof savedUserDates === 'object' ? savedUserDates : JSON.parse(savedUserDates));
-        } catch (_) {}
-      }
+    if (!user?.id && !user?._id) return;
+    let active = true;
+    const defaults = buildDefaultAcademicDates();
+    const userKey = `study_matrix_academic_dates_${user.id || user._id}`;
+
+    const savedUserDates = getCookie(userKey);
+    if (savedUserDates) {
+      try {
+        setAcademicDates({ ...defaults, ...(typeof savedUserDates === 'object' ? savedUserDates : JSON.parse(savedUserDates)) });
+      } catch (_) {}
     }
-  }, [user]);
+
+    api.get('/auth/calendar')
+      .then((res) => {
+        if (!active) return;
+        const cal = res.data?.academicCalendar;
+        if (cal && (cal.fa || cal.midsem || cal.compre)) {
+          const merged = {
+            fa: cal.fa || defaults.fa,
+            midsem: cal.midsem || defaults.midsem,
+            compre: cal.compre || defaults.compre,
+            reminderDays: cal.reminderDays || 3,
+            selectedMilestone: cal.selectedMilestone || 'fa'
+          };
+          setAcademicDates(merged);
+          setCookie(userKey, merged);
+        }
+      })
+      .catch(() => {
+        // Ignore offline/network fallback; cookie state stays intact
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, user?._id]);
 
   const [showCalendarEdit, setShowCalendarEdit] = useState(false);
 
@@ -128,6 +176,17 @@ export default function Dashboard() {
   const queueRef = useRef(null);
   const calendarRef = useRef(null);
   const statsRef = useRef(null);
+  const calendarSyncTimerRef = useRef(null);
+
+  useEffect(() => {
+    setVisibleGridCount(GRID_PAGE_SIZE);
+  }, [searchQuery, selectedFilter, selectedCourse, cardViewMode]);
+
+  useEffect(() => {
+    return () => {
+      if (calendarSyncTimerRef.current) clearTimeout(calendarSyncTimerRef.current);
+    };
+  }, []);
 
   // Load topics from server
   const fetchTopics = async () => {
@@ -148,11 +207,25 @@ export default function Dashboard() {
     fetchTopics();
   }, []);
 
-  // Update Academic Calendar milestone dates - saved to cookies
+  // Update Academic Calendar milestone dates - saved to cookies & synced to backend profile
   const updateAcademicDate = (field, value) => {
     setAcademicDates((prev) => {
       const updated = { ...prev, [field]: value };
       setCookie(userDatesKey, updated);
+
+      if (calendarSyncTimerRef.current) clearTimeout(calendarSyncTimerRef.current);
+      calendarSyncTimerRef.current = setTimeout(() => {
+        api.put('/auth/calendar', {
+          fa: updated.fa || '',
+          midsem: updated.midsem || '',
+          compre: updated.compre || '',
+          reminderDays: Math.min(30, Math.max(1, Number(updated.reminderDays) || 3)),
+          selectedMilestone: ['fa', 'midsem', 'compre'].includes(updated.selectedMilestone)
+            ? updated.selectedMilestone
+            : 'fa'
+        }).catch(() => {});
+      }, 350);
+
       return updated;
     });
   };
@@ -252,6 +325,49 @@ export default function Dashboard() {
       );
     } catch (err) {
       console.error('Failed to update difficulty:', err);
+    }
+  };
+
+  // Toggle Weak Area handler
+  const handleToggleWeak = async (id) => {
+    try {
+      const res = await api.put(`/topics/${id}/weak`);
+      if (res.data?.topic) {
+        setTopics((prev) =>
+          prev
+            .map((t) => (t._id === id ? res.data.topic : t))
+            .sort((a, b) => (b.priorityScore || 0) - (a.priorityScore || 0))
+        );
+      }
+    } catch (err) {
+      console.error('Failed to toggle weak area:', err);
+    }
+  };
+
+  // Batch mark selected topics as weak areas via /topics/weak-batch
+  const handleBulkMarkWeak = async () => {
+    if (selectedTopicIds.length === 0) return;
+    try {
+      const existingWeakIds = topics.filter((t) => t.isWeakArea).map((t) => t._id);
+      const allSelectedAlreadyWeak = selectedTopicIds.every((id) => existingWeakIds.includes(id));
+      const nextWeakIds = allSelectedAlreadyWeak
+        ? existingWeakIds.filter((id) => !selectedTopicIds.includes(id))
+        : Array.from(new Set([...existingWeakIds, ...selectedTopicIds]));
+
+      const res = await api.put('/topics/weak-batch', { weakTopicIds: nextWeakIds });
+      if (Array.isArray(res.data?.topics)) {
+        setTopics(res.data.topics);
+      }
+      setEmailToast(
+        allSelectedAlreadyWeak
+          ? `Removed Weak Area flag from ${selectedTopicIds.length} topic(s).`
+          : `Marked ${selectedTopicIds.length} topic(s) as Weak Areas.`
+      );
+      setTimeout(() => setEmailToast(null), 4000);
+      setSelectedTopicIds([]);
+      setSelectionMode(false);
+    } catch (err) {
+      console.error('Failed to batch update weak areas:', err);
     }
   };
 
@@ -376,6 +492,7 @@ export default function Dashboard() {
     const total = activeList.length;
     const now = new Date();
     const dueToday = activeList.filter((t) => !t.nextReviewDate || new Date(t.nextReviewDate) <= now).length;
+    const weakCount = activeList.filter((t) => t.isWeakArea).length;
     const mastered = activeList.filter((t) => t.reviewLevel >= 5).length;
     const totalWeightage = activeList.reduce((acc, curr) => acc + (curr.marks || 0), 0);
     const reviewedCount = activeList.filter((t) => t.repetition > 0).length;
@@ -388,7 +505,7 @@ export default function Dashboard() {
       mastered: activeList.filter((t) => (t.reviewLevel || 0) >= 5).length,
     };
 
-    return { total, dueToday, mastered, totalWeightage, reviewedCount, coveragePct, retentionBuckets };
+    return { total, dueToday, weakCount, mastered, totalWeightage, reviewedCount, coveragePct, retentionBuckets };
   }, [topics, selectedCourse]);
 
   // Filtered Topics
@@ -410,6 +527,9 @@ export default function Dashboard() {
         if (selectedFilter === 'due') {
           return !t.nextReviewDate || new Date(t.nextReviewDate) <= now;
         }
+        if (selectedFilter === 'weak') {
+          return Boolean(t.isWeakArea);
+        }
         if (selectedFilter === 'mastered') {
           return t.reviewLevel >= 5;
         }
@@ -420,6 +540,11 @@ export default function Dashboard() {
       })
       .sort((a, b) => (b.priorityScore || 0) - (a.priorityScore || 0));
   }, [topics, searchQuery, selectedFilter, selectedCourse]);
+
+  const visibleGridTopics = useMemo(
+    () => filteredTopics.slice(0, visibleGridCount),
+    [filteredTopics, visibleGridCount]
+  );
 
   // High priority due topics for today
   const dueTodayTopics = useMemo(() => {
@@ -461,7 +586,7 @@ ${listStr}
 
 Best of luck with your revision!
 — Study Matrix Academic Calendar Planner
-Localhost: http://localhost:3000`;
+App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhost:3000'}`;
   }, [recipientName, academicDates, activeMilestoneName, activeMilestoneDays, stats, topics]);
 
   const handleOpenMailApp = () => {
@@ -1030,16 +1155,16 @@ Localhost: http://localhost:3000`;
 
             {/* Square Cards Toolbar: Search, Filters, Sequence Mode Toggle & Bulk Select */}
             <div ref={queueRef} className="glass-panel rounded-[32px] p-4 shadow-lg">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                {/* Search Bar */}
-                <div className="relative flex-1">
+              <div className="flex flex-col gap-3">
+                {/* Search Bar (full width so placeholder and queries stay readable) */}
+                <div className="relative w-full">
                   <Search className="w-4 h-4 text-[#384A5A] absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search topics, modules, or courses..."
-                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-9 py-2 text-xs text-[#2D3A47] placeholder-[#384A5A]/85 font-medium focus:outline-none focus:border-[#B46A72] transition"
+                    className="w-full glass-block border border-white/60 rounded-2xl pl-9 pr-9 py-2.5 text-xs text-[#2D3A47] placeholder-[#384A5A]/85 font-medium focus:outline-none focus:border-[#B46A72] transition"
                   />
                   {searchQuery && (
                     <button
@@ -1055,20 +1180,21 @@ Localhost: http://localhost:3000`;
                 </div>
 
                 {/* Filter Pills, Sequence Mode Toggle & Bulk Select */}
-                <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   
                   {/* Status Filter Pills */}
-                  <div className="flex items-center gap-1 glass-block p-1 rounded-full border border-white/60">
+                  <div className="flex items-center gap-1 glass-block p-1 rounded-full border border-white/60 flex-wrap">
                     {[
                       { id: 'all', label: 'All' },
                       { id: 'due', label: `Due (${stats.dueToday})` },
+                      { id: 'weak', label: `Weak (${stats.weakCount})` },
                       { id: 'mastered', label: `Mastered (${stats.mastered})` },
                       { id: 'new', label: 'New' }
                     ].map((pill) => (
                       <button
                         key={pill.id}
                         onClick={() => setSelectedFilter(pill.id)}
-                        className={`px-3 py-1 rounded-full text-xs font-bold transition ${
+                        className={`px-3 py-1 rounded-full text-xs font-bold transition whitespace-nowrap ${
                           selectedFilter === pill.id
                             ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
                             : 'text-[#384A5A] hover:text-[#2D3A47]'
@@ -1079,53 +1205,55 @@ Localhost: http://localhost:3000`;
                     ))}
                   </div>
 
-                  {/* View Mode Toggle: Grid vs Sequence */}
-                  <div className="flex items-center rounded-full glass-block border border-white/60 p-1">
+                  {/* View Mode Toggle & Select */}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center rounded-full glass-block border border-white/60 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setCardViewMode('grid')}
+                        title="Grid View (All Square Cards)"
+                        className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
+                          cardViewMode === 'grid'
+                            ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
+                            : 'text-[#384A5A] hover:text-[#2D3A47]'
+                        }`}
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                        <span>Grid</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCardViewMode('sequence')}
+                        title="Sequence Mode (Step through square cards by Subject)"
+                        className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition whitespace-nowrap ${
+                          cardViewMode === 'sequence'
+                            ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
+                            : 'text-[#384A5A] hover:text-[#2D3A47]'
+                        }`}
+                      >
+                        <ListOrdered className="w-3.5 h-3.5" />
+                        <span>Sequence</span>
+                      </button>
+                    </div>
+
+                    {/* Bulk Selection Toggle */}
                     <button
                       type="button"
-                      onClick={() => setCardViewMode('grid')}
-                      title="Grid View (All Square Cards)"
-                      className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
-                        cardViewMode === 'grid'
-                          ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
-                          : 'text-[#384A5A] hover:text-[#2D3A47]'
+                      onClick={() => {
+                        setSelectionMode(!selectionMode);
+                        if (selectionMode) setSelectedTopicIds([]);
+                      }}
+                      className={`px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ${
+                        selectionMode
+                          ? 'bg-[#F7C8D3]/40 text-[#8B2C35] border border-[#B46A72]/40 shadow-xs'
+                          : 'pill-btn-secondary text-[#2D3A47]'
                       }`}
+                      title={selectionMode ? 'Exit selection mode' : 'Select multiple topics to update or delete'}
                     >
-                      <LayoutGrid className="w-3.5 h-3.5" />
-                      <span>Grid</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCardViewMode('sequence')}
-                      title="Sequence Mode (Step through square cards by Subject)"
-                      className={`px-3 py-1 rounded-full text-xs font-bold flex items-center gap-1.5 transition ${
-                        cardViewMode === 'sequence'
-                          ? 'bg-[#B46A72] text-[#FFF7E6] shadow-xs'
-                          : 'text-[#384A5A] hover:text-[#2D3A47]'
-                      }`}
-                    >
-                      <ListOrdered className="w-3.5 h-3.5" />
-                      <span>Sequence</span>
+                      <CheckSquare className="w-3.5 h-3.5 text-[#8B2C35]" />
+                      <span>{selectionMode ? 'Done' : 'Select'}</span>
                     </button>
                   </div>
-
-                  {/* Bulk Selection Toggle */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectionMode(!selectionMode);
-                      if (selectionMode) setSelectedTopicIds([]);
-                    }}
-                    className={`px-3 py-1.5 rounded-full text-xs font-semibold transition flex items-center gap-1.5 ${
-                      selectionMode
-                        ? 'bg-[#F7C8D3]/40 text-[#8B2C35] border border-[#B46A72]/40 shadow-xs'
-                        : 'pill-btn-secondary text-[#2D3A47]'
-                    }`}
-                    title={selectionMode ? 'Exit selection mode' : 'Select multiple topics to delete'}
-                  >
-                    <CheckSquare className="w-3.5 h-3.5 text-[#8B2C35]" />
-                    <span>{selectionMode ? 'Done' : 'Select'}</span>
-                  </button>
                 </div>
               </div>
             </div>
@@ -1244,6 +1372,7 @@ Localhost: http://localhost:3000`;
                       onReview={(t) => setReviewingTopic(t)}
                       onOpenTutor={(t) => setTutorTopic(t)}
                       onDifficultyChange={handleDifficultyChange}
+                      onToggleWeak={handleToggleWeak}
                       onDelete={handleDeleteTopic}
                     />
                   </div>
@@ -1281,21 +1410,67 @@ Localhost: http://localhost:3000`;
                 </div>
               </div>
             ) : (
-              /* Grid Mode View: Display all square cards */
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {filteredTopics.map((topic) => (
-                  <TopicCard
-                    key={topic._id}
-                    topic={topic}
-                    selectionMode={selectionMode}
-                    isSelected={selectedTopicIds.includes(topic._id)}
-                    onToggleSelect={handleToggleSelectTopic}
-                    onReview={(t) => setReviewingTopic(t)}
-                    onOpenTutor={(t) => setTutorTopic(t)}
-                    onDifficultyChange={handleDifficultyChange}
-                    onDelete={handleDeleteTopic}
-                  />
-                ))}
+              /* Grid Mode View: Paginated cards with Show More / Show All / Show Less */
+              <div className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {visibleGridTopics.map((topic) => (
+                    <TopicCard
+                      key={topic._id}
+                      topic={topic}
+                      selectionMode={selectionMode}
+                      isSelected={selectedTopicIds.includes(topic._id)}
+                      onToggleSelect={handleToggleSelectTopic}
+                      onReview={(t) => setReviewingTopic(t)}
+                      onOpenTutor={(t) => setTutorTopic(t)}
+                      onDifficultyChange={handleDifficultyChange}
+                      onToggleWeak={handleToggleWeak}
+                      onDelete={handleDeleteTopic}
+                    />
+                  ))}
+                </div>
+
+                {filteredTopics.length > GRID_PAGE_SIZE && (
+                  <div className="glass-panel rounded-2xl px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <span className="text-xs font-semibold text-[#384A5A]">
+                      Showing <strong className="text-[#2D3A47]">{visibleGridTopics.length}</strong> of{' '}
+                      <strong className="text-[#2D3A47]">{filteredTopics.length}</strong> topics
+                    </span>
+
+                    <div className="flex items-center gap-2 flex-wrap">
+                      {visibleGridCount < filteredTopics.length && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setVisibleGridCount((c) => Math.min(filteredTopics.length, c + GRID_PAGE_SIZE))}
+                            className="pill-btn-primary px-4 py-1.5 text-xs font-semibold whitespace-nowrap"
+                          >
+                            Show {Math.min(GRID_PAGE_SIZE, filteredTopics.length - visibleGridCount)} More ({filteredTopics.length - visibleGridCount} remaining)
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setVisibleGridCount(filteredTopics.length)}
+                            className="pill-btn-secondary px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+                          >
+                            Show All
+                          </button>
+                        </>
+                      )}
+
+                      {visibleGridCount > GRID_PAGE_SIZE && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setVisibleGridCount(GRID_PAGE_SIZE);
+                            if (queueRef.current) queueRef.current.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="pill-btn-secondary px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+                        >
+                          Show Less
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             )}
 
@@ -1570,8 +1745,18 @@ Localhost: http://localhost:3000`;
           <button
             type="button"
             disabled={selectedTopicIds.length === 0}
+            onClick={handleBulkMarkWeak}
+            className="pill-btn-secondary px-3.5 py-1.5 text-xs flex items-center gap-1.5 text-[#8B2C35] disabled:opacity-40 whitespace-nowrap"
+          >
+            <Flame className="w-3.5 h-3.5 text-[#8B2C35]" />
+            Toggle Weak
+          </button>
+
+          <button
+            type="button"
+            disabled={selectedTopicIds.length === 0}
             onClick={handleConfirmBulkDelete}
-            className="pill-btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5"
+            className="pill-btn-primary px-4 py-1.5 text-xs flex items-center gap-1.5 whitespace-nowrap"
           >
             <Trash2 className="w-3.5 h-3.5" />
             Delete Selected ({selectedTopicIds.length})

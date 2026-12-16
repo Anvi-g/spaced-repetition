@@ -15,6 +15,20 @@ function cleanPdfText(text) {
         .replace(/Course Name[^\n]*/gi, '');
 }
 
+const HIGH_COMPLEXITY_KEYWORDS = /\b(normalization|bcnf|concurrency|deadlock|backpropagation|optimization|dynamic programming|neural|distributed|sharding|cryptography|protocol|routing|indexing|transaction|scheduling)\b/i;
+
+function estimateTopicMetrics(topicText, lecSpan = '') {
+    let weightage = 10;
+    const spanMatch = /^(\d{1,2})-(\d{1,2})$/.exec(String(lecSpan || '').trim());
+    if (spanMatch) {
+        const count = Math.max(1, Number(spanMatch[2]) - Number(spanMatch[1]) + 1);
+        weightage = Math.min(25, 8 + count * 3);
+    }
+
+    const suggestedDifficulty = HIGH_COMPLEXITY_KEYWORDS.test(topicText) ? 4 : 3;
+    return { weightage, suggestedDifficulty };
+}
+
 /**
  * Specialized parser for University Course Handouts (CHOs)
  * Extracts both high-level Course Modules (with official weightage %)
@@ -82,11 +96,12 @@ function parseUniversityCHO(cleanedText) {
                 const key = rawTopic.toLowerCase();
                 if (!seen.has(key)) {
                     seen.add(key);
+                    const { weightage, suggestedDifficulty } = estimateTopicMetrics(rawTopic, lecNum);
                     topics.push({
                         name: `Lec ${lecNum}: ${rawTopic}`,
                         unit: 'Lecture Plan',
-                        weightage: 10,
-                        suggestedDifficulty: 3
+                        weightage,
+                        suggestedDifficulty
                     });
                 }
             }
@@ -104,7 +119,7 @@ function parseGenericDocument(cleanedText) {
     const topics = [];
     const seen = new Set();
 
-    const bulletRegex = /^([0-9]+\.[0-9]+|[•\-\*\da-z]\))\s*(.+)/i;
+    const bulletRegex = /^(?:[0-9]+\.[0-9]+|[•\-\*]|[\da-z]\))\s*(.+)/i;
 
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i];
@@ -112,7 +127,7 @@ function parseGenericDocument(cleanedText) {
         let topicName = null;
 
         if (match) {
-            topicName = match[2].trim();
+            topicName = match[1].trim();
         } else if (line.length > 5 && line.length < 90 && /^[A-Z]/.test(line) && !line.endsWith('.')) {
             topicName = line;
         }
@@ -122,11 +137,12 @@ function parseGenericDocument(cleanedText) {
             const key = topicName.toLowerCase();
             if (!seen.has(key) && topicName.length >= 4) {
                 seen.add(key);
+                const { weightage, suggestedDifficulty } = estimateTopicMetrics(topicName);
                 topics.push({
                     name: topicName,
                     unit: 'General',
-                    weightage: 10,
-                    suggestedDifficulty: 3
+                    weightage,
+                    suggestedDifficulty
                 });
             }
         }
@@ -168,4 +184,9 @@ async function parsePdfSyllabus(buffer) {
     };
 }
 
-module.exports = { parsePdfSyllabus };
+module.exports = {
+    parsePdfSyllabus,
+    cleanPdfText,
+    parseUniversityCHO,
+    parseGenericDocument
+};

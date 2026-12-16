@@ -1,31 +1,26 @@
 import axios from 'axios';
-import { getCookie, removeCookie } from '../utils/cookieStorage';
+import { removeCookie } from '../utils/cookieStorage';
+
+export const API_BASE_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: API_BASE_URL,
   timeout: 30000,
-  withCredentials: true // send and receive cookies with requests
+  withCredentials: true // send and receive httpOnly JWT cookie automatically
 });
 
-// ! Automatically attach JWT token from cookies to every outgoing request
-api.interceptors.request.use(
-  (config) => {
-    const token = getCookie('token') || (typeof localStorage !== 'undefined' ? localStorage.getItem('token') : null);
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-// ! Intercept 401s (expired or invalid token) and clear session cookies
+// ! Intercept 401s (expired or invalid session) and clear client session state
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response && error.response.status === 401) {
-      // Don't loop if already on login/register endpoints
-      const isAuthRoute = error.config.url.includes('/auth/login') || error.config.url.includes('/auth/register');
+      const reqUrl = error.config?.url || '';
+      const isAuthRoute =
+        reqUrl.includes('/auth/login') ||
+        reqUrl.includes('/auth/register') ||
+        reqUrl.includes('/auth/forgot-password') ||
+        reqUrl.includes('/auth/reset-password') ||
+        reqUrl.includes('/auth/me');
       if (!isAuthRoute) {
         removeCookie('token');
         removeCookie('user');
@@ -33,7 +28,10 @@ api.interceptors.response.use(
           localStorage.removeItem('token');
           localStorage.removeItem('user');
         }
-        window.location.href = '/login';
+        const path = window.location.pathname;
+        if (path !== '/login' && path !== '/signup' && path !== '/forgot-password' && path !== '/reset-password') {
+          window.location.href = '/login';
+        }
       }
     }
     return Promise.reject(error);

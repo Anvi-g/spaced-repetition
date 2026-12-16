@@ -3,12 +3,14 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
+import ForgotPassword from './pages/ForgotPassword';
+import ResetPassword from './pages/ResetPassword';
 import Dashboard from './pages/Dashboard';
 import { Loader2 } from 'lucide-react';
 
 // Protected Route Guard
 function ProtectedRoute({ children }) {
-  const { user, token, loading } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -18,7 +20,7 @@ function ProtectedRoute({ children }) {
     );
   }
 
-  if (!user && !token) {
+  if (!user) {
     return <Navigate to="/login" replace />;
   }
 
@@ -27,7 +29,7 @@ function ProtectedRoute({ children }) {
 
 // Public Route Guard (Redirects to dashboard if already authenticated)
 function PublicRoute({ children }) {
-  const { user, token, loading } = useAuth();
+  const { user, loading } = useAuth();
 
   if (loading) {
     return (
@@ -37,7 +39,7 @@ function PublicRoute({ children }) {
     );
   }
 
-  if (user || token) {
+  if (user) {
     return <Navigate to="/" replace />;
   }
 
@@ -62,6 +64,22 @@ export default function App() {
             element={
               <PublicRoute>
                 <Signup />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/forgot-password"
+            element={
+              <PublicRoute>
+                <ForgotPassword />
+              </PublicRoute>
+            }
+          />
+          <Route
+            path="/reset-password"
+            element={
+              <PublicRoute>
+                <ResetPassword />
               </PublicRoute>
             }
           />

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import api from '../api/client';
+import api, { API_BASE_URL } from '../api/client';
 import {
   Brain,
   Sparkles,
@@ -33,6 +33,7 @@ export default function LocalTutorDrawer({
   // Concept state
   const [lessonData, setLessonData] = useState(null);
   const [loadingExplain, setLoadingExplain] = useState(false);
+  const [streamTokens, setStreamTokens] = useState(0);
   const [errorExplain, setErrorExplain] = useState('');
   const [copiedCode, setCopiedCode] = useState(false);
 
@@ -57,40 +58,123 @@ export default function LocalTutorDrawer({
     }
   }, [isOpen]);
 
+  // Stream structured lesson over SSE with automatic fallback to standard JSON endpoint
+  const streamLessonRequest = async (activeTopic, forceRefresh = false, onToken = () => {}) => {
+    const payload = {
+      topicId: activeTopic._id,
+      topicName: activeTopic.name,
+      course: activeTopic.course || 'General',
+      difficulty: activeTopic.difficulty || 3,
+      module: activeTopic.module || 'General',
+      refresh: forceRefresh
+    };
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 50000);
+
+    try {
+      const response = await fetch(`${API_BASE_URL}/tutor/explain-stream`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!response.ok || !contentType.includes('text/event-stream') || !response.body) {
+        const res = await api.post('/tutor/explain', payload, { timeout: 45000 });
+        return res.data;
+      }
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let finalLesson = null;
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop() || '';
+
+        for (const evt of events) {
+          const lines = evt.split('\n');
+          let eventName = 'message';
+          let dataLine = '';
+          for (const line of lines) {
+            if (line.startsWith('event:')) eventName = line.slice(6).trim();
+            else if (line.startsWith('data:')) dataLine += line.slice(5).trim();
+          }
+          if (!dataLine) continue;
+          const parsed = JSON.parse(dataLine);
+          if (eventName === 'chunk') {
+            onToken(parsed.tokenCount || 0);
+          } else if (eventName === 'lesson') {
+            finalLesson = parsed;
+          } else if (eventName === 'error') {
+            throw new Error(parsed.message || 'Streaming error');
+          }
+        }
+      }
+
+      if (finalLesson) return finalLesson;
+      const fallbackRes = await api.post('/tutor/explain', payload, { timeout: 45000 });
+      return fallbackRes.data;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
+
   // Fetch structured explanation on open or topic switch
-  const fetchExplanation = async () => {
+  const fetchExplanation = async (forceRefresh = false) => {
     if (!topic) return;
     setLoadingExplain(true);
+    setStreamTokens(0);
     setErrorExplain('');
     try {
-      const res = await api.post(
-        '/tutor/explain',
-        {
-          topicId: topic._id,
-          topicName: topic.name,
-          course: topic.course || 'General',
-          difficulty: topic.difficulty || 3,
-          module: topic.module || 'General'
-        },
-        { timeout: 45000 }
-      );
-      setLessonData(res.data);
+      const data = await streamLessonRequest(topic, forceRefresh, (count) => setStreamTokens(count));
+      setLessonData(data);
     } catch (err) {
       console.error('Explanation fetch failed:', err);
-      setErrorExplain(err.response?.data?.message || 'Unable to connect to Local AI Tutor.');
+      setErrorExplain(err.response?.data?.message || err.message || 'Unable to connect to Local AI Tutor.');
     } finally {
       setLoadingExplain(false);
     }
   };
 
   useEffect(() => {
-    if (isOpen && topic) {
-      fetchExplanation();
-      setChatHistory([]);
-      setQuizAnswer('');
-      setGradeResult(null);
-      setShowHint(false);
-    }
+    if (!isOpen || !topic) return;
+    let active = true;
+    setLoadingExplain(true);
+    setStreamTokens(0);
+    setErrorExplain('');
+
+    streamLessonRequest(topic, false, (count) => {
+      if (active) setStreamTokens(count);
+    })
+      .then((data) => {
+        if (!active) return;
+        setLessonData(data);
+      })
+      .catch((err) => {
+        if (!active) return;
+        console.error('Explanation fetch failed:', err);
+        setErrorExplain(err.response?.data?.message || err.message || 'Unable to connect to Local AI Tutor.');
+      })
+      .finally(() => {
+        if (active) setLoadingExplain(false);
+      });
+
+    setChatHistory([]);
+    setQuizAnswer('');
+    setGradeResult(null);
+    setShowHint(false);
+
+    return () => {
+      active = false;
+    };
   }, [isOpen, topic?._id]);
 
   // Copy code helper
@@ -297,7 +381,9 @@ export default function LocalTutorDrawer({
                     <Loader2 className="w-8 h-8 text-[#8B2C35] animate-spin" />
                     <div>
                       <p className="text-sm font-serif font-bold text-[#2D3A47]">
-                        Generating structured lesson with Local AI...
+                        {streamTokens > 0
+                          ? `Streaming live lesson (${streamTokens} tokens)...`
+                          : 'Generating structured lesson with Local AI...'}
                       </p>
                       <p className="text-xs text-[#475569] font-medium">
                         Synthesizing core intuition, code blueprints & exam gotchas
@@ -316,7 +402,7 @@ export default function LocalTutorDrawer({
                       </div>
                     </div>
                     <button
-                      onClick={fetchExplanation}
+                      onClick={() => fetchExplanation(false)}
                       className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#991B1B] hover:text-[#7F1D1D] px-3 py-1.5 rounded-full bg-white border border-[#FCA5A5] hover:bg-red-50 transition shadow-xs flex-shrink-0"
                     >
                       <RefreshCw className="w-3 h-3" />
@@ -335,7 +421,7 @@ export default function LocalTutorDrawer({
                         {lessonData.source || 'Local AI Tutor'}
                       </span>
                       <button
-                        onClick={fetchExplanation}
+                        onClick={() => fetchExplanation(true)}
                         className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8B2C35] hover:text-[#6e1e26] px-2.5 py-1 rounded-full glass-block glass-block-hover border border-white/40 transition shadow-xs"
                       >
                         <RefreshCw className="w-3 h-3" />

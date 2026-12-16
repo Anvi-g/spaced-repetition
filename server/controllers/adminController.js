@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const User = require('../models/User');
 const StudyTopic = require('../models/StudyTopic');
 
@@ -11,29 +12,29 @@ const getAdminStats = async (req, res) => {
         const adminCount = await User.countDocuments({ role: 'admin' });
 
         const totalTopics = await StudyTopic.countDocuments();
-        const topicsWithReviews = await StudyTopic.countDocuments({ reviewCount: { $gt: 0 } });
+        const topicsWithReviews = await StudyTopic.countDocuments({ 'reviewHistory.0': { $exists: true } });
         const hardTopics = await StudyTopic.countDocuments({ difficulty: { $gte: 4 } });
         const weakAreaTopics = await StudyTopic.countDocuments({ isWeakArea: true });
         const criticalDueTopics = await StudyTopic.countDocuments({
             nextReviewDate: { $lte: new Date() }
         });
 
-        // Aggregations: average ease factor
+        // Aggregations: average ease factor and total logged reviews
         const easeStats = await StudyTopic.aggregate([
             {
                 $group: {
                     _id: null,
                     avgEase: { $avg: '$easeFactor' },
-                    totalReviews: { $sum: '$reviewCount' }
+                    totalReviews: { $sum: { $size: { $ifNull: ['$reviewHistory', []] } } }
                 }
             }
         ]);
 
-        const avgEaseFactor = easeStats[0] ? Number(easeStats[0].avgEase.toFixed(2)) : 2.5;
+        const avgEaseFactor = easeStats[0] && easeStats[0].avgEase != null ? Number(easeStats[0].avgEase.toFixed(2)) : 2.5;
         const totalReviewsLogged = easeStats[0] ? easeStats[0].totalReviews : 0;
 
         // Check Ollama AI Service Status
-        const ollamaBaseUrl = process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
+        const ollamaBaseUrl = process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
         let aiStatus = {
             online: false,
             endpoint: ollamaBaseUrl,
@@ -88,37 +89,63 @@ const getAdminStats = async (req, res) => {
     }
 };
 
-// @desc    List all registered users with study topic counts
+// @desc    List all registered users with study topic counts (supports optional ?page=&limit=)
 // @route   GET /api/admin/users
 // @access  Private (Admin only)
 const getAdminUsers = async (req, res) => {
     try {
-        const users = await User.find({}).select('-password').sort({ createdAt: -1 }).lean();
+        const { page, limit } = req.query;
+        const hasPagination = page !== undefined || limit !== undefined;
+        const pageNum = Math.max(1, parseInt(page, 10) || 1);
+        const limitNum = Math.min(200, Math.max(1, parseInt(limit, 10) || 50));
 
-        // Count topics and reviews for each user
-        const enrichedUsers = await Promise.all(
-            users.map(async (u) => {
-                const topicCount = await StudyTopic.countDocuments({ user: u._id });
-                const reviewsCount = await StudyTopic.aggregate([
-                    { $match: { user: u._id } },
-                    { $group: { _id: null, total: { $sum: '$reviewCount' } } }
-                ]);
-                return {
-                    id: u._id,
-                    name: u.name,
-                    email: u.email,
-                    role: u.role || 'student',
-                    createdAt: u.createdAt,
-                    topicCount,
-                    reviewsCount: reviewsCount[0] ? reviewsCount[0].total : 0
-                };
-            })
+        const userQuery = User.find({}).select('-password').sort({ createdAt: -1 }).lean();
+        if (hasPagination) {
+            userQuery.skip((pageNum - 1) * limitNum).limit(limitNum);
+        }
+
+        const [users, totalUsers, topicStats] = await Promise.all([
+            userQuery,
+            hasPagination ? User.countDocuments() : Promise.resolve(null),
+            StudyTopic.aggregate([
+                {
+                    $group: {
+                        _id: '$user',
+                        topicCount: { $sum: 1 },
+                        reviewsCount: { $sum: { $size: { $ifNull: ['$reviewHistory', []] } } }
+                    }
+                }
+            ])
+        ]);
+
+        const statsByUser = new Map(
+            topicStats.map((entry) => [String(entry._id), entry])
         );
 
-        res.status(200).json({
+        const enrichedUsers = users.map((u) => {
+            const stats = statsByUser.get(String(u._id));
+            return {
+                id: u._id,
+                name: u.name,
+                email: u.email,
+                role: u.role || 'student',
+                createdAt: u.createdAt,
+                topicCount: stats ? stats.topicCount : 0,
+                reviewsCount: stats ? stats.reviewsCount : 0
+            };
+        });
+
+        const responsePayload = {
             count: enrichedUsers.length,
             users: enrichedUsers
-        });
+        };
+        if (hasPagination) {
+            responsePayload.total = totalUsers;
+            responsePayload.page = pageNum;
+            responsePayload.totalPages = Math.max(1, Math.ceil(totalUsers / limitNum));
+        }
+
+        res.status(200).json(responsePayload);
     } catch (error) {
         console.error('Admin users error:', error);
         res.status(500).json({ message: 'Error retrieving user roster', error: error.message });
@@ -131,6 +158,9 @@ const getAdminUsers = async (req, res) => {
 const updateUserRole = async (req, res) => {
     try {
         const { id } = req.params;
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({ message: 'Invalid user ID.' });
+        }
         const { role } = req.body;
 
         if (!['student', 'admin'].includes(role)) {

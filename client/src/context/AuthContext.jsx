@@ -29,33 +29,20 @@ export const AuthProvider = ({ children }) => {
     return null;
   });
 
-  const [token, setToken] = useState(() => {
-    const savedTokenCookie = getCookie('token');
-    if (savedTokenCookie) return savedTokenCookie;
-    // Fallback and migrate from localStorage if present
-    if (typeof localStorage !== 'undefined') {
-      const savedTokenLocal = localStorage.getItem('token');
-      if (savedTokenLocal) {
-        setCookie('token', savedTokenLocal);
-        localStorage.removeItem('token');
-        return savedTokenLocal;
-      }
-    }
-    return null;
-  });
-
   const [loading, setLoading] = useState(true);
 
-  // ! Verify session on initial app mount using cookie
+  // ! Verify httpOnly JWT cookie session on initial app mount
   useEffect(() => {
+    let active = true;
     const verifyUser = async () => {
-      const storedToken = getCookie('token');
-      if (storedToken) {
-        try {
-          const res = await api.get('/auth/me');
+      try {
+        const res = await api.get('/auth/me');
+        if (active && res.data?.user) {
           setUser(res.data.user);
           setCookie('user', res.data.user);
-        } catch (err) {
+        }
+      } catch (err) {
+        if (active) {
           console.warn('Session verification failed, clearing cookie credentials:', err.message);
           removeCookie('token');
           removeCookie('user');
@@ -64,39 +51,40 @@ export const AuthProvider = ({ children }) => {
             localStorage.removeItem('user');
           }
           setUser(null);
-          setToken(null);
+        }
+      } finally {
+        if (active) {
+          setLoading(false);
         }
       }
-      setLoading(false);
     };
 
     verifyUser();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const login = async (email, password) => {
     const res = await api.post('/auth/login', { email, password });
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setCookie('token', receivedToken);
+    const { user: receivedUser } = res.data;
     setCookie('user', receivedUser);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
     }
-    setToken(receivedToken);
     setUser(receivedUser);
     return receivedUser;
   };
 
   const register = async (name, email, password) => {
     const res = await api.post('/auth/register', { name, email, password });
-    const { token: receivedToken, user: receivedUser } = res.data;
-    setCookie('token', receivedToken);
+    const { user: receivedUser } = res.data;
     setCookie('user', receivedUser);
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
     }
-    setToken(receivedToken);
     setUser(receivedUser);
     return receivedUser;
   };
@@ -113,12 +101,11 @@ export const AuthProvider = ({ children }) => {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
     }
-    setToken(null);
     setUser(null);
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

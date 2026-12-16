@@ -30,9 +30,20 @@ const VERIFIED_ARTICLES = {
     'rnn': 'https://www.geeksforgeeks.org/introduction-to-recurrent-neural-network/'
 };
 
-// In-memory cache for ultra-fast instant responses
+// Bounded in-memory caches for fast repeated responses without unbounded memory growth
+const MAX_CACHE_ENTRIES = 100;
 const LESSON_CACHE = new Map();
 const QUIZ_CACHE = new Map();
+
+function setBoundedCache(cache, key, value) {
+    if (cache.has(key)) {
+        cache.delete(key);
+    } else if (cache.size >= MAX_CACHE_ENTRIES) {
+        const oldestKey = cache.keys().next().value;
+        cache.delete(oldestKey);
+    }
+    cache.set(key, value);
+}
 
 // Resolves a direct article URL for any topic name
 function getDirectArticleUrl(topicName) {
@@ -93,6 +104,76 @@ async function queryOllama(prompt, systemPrompt, customOptions = {}) {
 }
 
 /**
+ * Streams prompt chunks from local Ollama instance via /api/generate (stream: true)
+ */
+async function streamQueryOllama(prompt, systemPrompt, customOptions = {}, onChunk = () => {}) {
+    const timeoutDuration = customOptions.timeoutMs || 60000;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutDuration);
+
+    try {
+        const bodyPayload = {
+            model: customOptions.model || OLLAMA_MODEL,
+            prompt,
+            system: systemPrompt,
+            stream: true,
+            options: {
+                num_predict: customOptions.num_predict || 1200,
+                temperature: customOptions.temperature !== undefined ? customOptions.temperature : 0.5
+            }
+        };
+
+        if (customOptions.format) {
+            bodyPayload.format = customOptions.format;
+        }
+
+        const response = await fetch(`${OLLAMA_HOST}/api/generate`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: controller.signal,
+            body: JSON.stringify(bodyPayload)
+        });
+
+        if (!response.ok || !response.body) {
+            throw new Error(`Ollama HTTP Error: ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let fullOutput = '';
+
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (!trimmed) continue;
+                try {
+                    const chunkObj = JSON.parse(trimmed);
+                    if (chunkObj.response) {
+                        fullOutput += chunkObj.response;
+                        onChunk(chunkObj.response);
+                    }
+                } catch {
+                    // Ignore partial NDJSON fragments
+                }
+            }
+        }
+
+        clearTimeout(timeout);
+        return fullOutput.replace(/<think>[\s\S]*?<\/think>/gi, '').trim();
+    } catch (err) {
+        clearTimeout(timeout);
+        throw err;
+    }
+}
+
+/**
  * Robust JSON Parser with multi-layer error recovery for local LLM output
  */
 function cleanAndParseJSON(rawStr) {
@@ -142,7 +223,7 @@ function cleanAndParseJSON(rawStr) {
  */
 async function generateActiveRecallQuestion(topicName, course = 'General', difficulty = 3, forceRefresh = false) {
     const clean = topicName.trim();
-    const cacheKey = `${clean.toLowerCase()}:${course.toLowerCase()}`;
+    const cacheKey = `${clean.toLowerCase()}:${course.toLowerCase()}:d${difficulty}`;
 
     // Return cached questions if available and not forced refresh
     if (!forceRefresh && QUIZ_CACHE.has(cacheKey)) {
@@ -196,9 +277,9 @@ Generate all 4 multiple-choice questions at once in valid JSON matching this sch
 
     const rawResponse = await queryOllama(userPrompt, systemPrompt, {
         format: 'json',
-        timeoutMs: 60000,
+        timeoutMs: 90000,
         temperature: 0.6,
-        num_predict: 2400
+        num_predict: 2800
     });
 
     if (!rawResponse) {
@@ -250,7 +331,7 @@ Generate all 4 multiple-choice questions at once in valid JSON matching this sch
         articleUrl: getDirectArticleUrl(clean)
     };
 
-    QUIZ_CACHE.set(cacheKey, aiResult);
+    setBoundedCache(QUIZ_CACHE, cacheKey, aiResult);
     return aiResult;
 }
 
@@ -316,12 +397,12 @@ function getStructuredFallback(topicName, difficulty = 3, reviewLevel = 0) {
 }
 
 // Generate structured study lesson with fast caching and concise output
-async function generateTopicLesson(topicName, course = 'General', difficulty = 3, reviewLevel = 0) {
+async function generateTopicLesson(topicName, course = 'General', difficulty = 3, reviewLevel = 0, forceRefresh = false) {
     const clean = topicName.trim();
-    const cacheKey = `${clean.toLowerCase()}:${course.toLowerCase()}`;
+    const cacheKey = `${clean.toLowerCase()}:${course.toLowerCase()}:d${difficulty}:l${reviewLevel}`;
 
-    // Instant return if cached
-    if (LESSON_CACHE.has(cacheKey)) {
+    // Instant return if cached (online responses only)
+    if (!forceRefresh && LESSON_CACHE.has(cacheKey)) {
         return LESSON_CACHE.get(cacheKey);
     }
 
@@ -366,7 +447,7 @@ Generate a concise, high-yield study lesson for a CS student studying "${clean}"
                         mdn: `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(clean)}`
                     }
                 };
-                LESSON_CACHE.set(cacheKey, lesson);
+                setBoundedCache(LESSON_CACHE, cacheKey, lesson);
                 return lesson;
             }
         }
@@ -374,9 +455,69 @@ Generate a concise, high-yield study lesson for a CS student studying "${clean}"
         console.warn(`Fast Ollama lesson fallback for "${clean}": ${error.message}. Returning structured CS fallback.`);
     }
 
-    const fallback = getStructuredFallback(clean, difficulty, reviewLevel);
-    LESSON_CACHE.set(cacheKey, fallback);
-    return fallback;
+    // Do not cache offline fallback so starting Ollama immediately enables live AI
+    return getStructuredFallback(clean, difficulty, reviewLevel);
+}
+
+// Stream structured study lesson chunks via callback, resolving to structured lesson JSON
+async function streamTopicLesson(topicName, course = 'General', difficulty = 3, reviewLevel = 0, onChunk = () => {}) {
+    const clean = topicName.trim();
+    const cacheKey = `${clean.toLowerCase()}:${course.toLowerCase()}:d${difficulty}:l${reviewLevel}`;
+
+    const prompt = `Topic: "${clean}" (Course: "${course}")
+Difficulty: ${difficulty}/5. Review Level: ${reviewLevel}/6.
+
+Generate a concise, high-yield study lesson for a CS student studying "${clean}" in "${course}". Output valid JSON only with keys:
+- "concept": string (2 clear, punchy paragraphs explaining how the core mechanism works)
+- "codeExample": string (Concise production code snippet demonstrating the concept)
+- "traps": array of strings (2 common traps/edge-case mistakes professors test)
+- "quizQuestion": string (Specific active recall challenge question)
+- "quizKeyPoints": array of strings (2-3 points an ideal answer contains)`;
+
+    const systemPrompt = `You are a distinguished Computer Science professor specializing in "${course}". Teach "${clean}" clearly and concisely with technical rigor. Output MUST be valid JSON only.`;
+
+    try {
+        const rawResponse = await streamQueryOllama(
+            prompt,
+            systemPrompt,
+            {
+                format: 'json',
+                timeoutMs: 45000,
+                temperature: 0.5,
+                num_predict: 1200
+            },
+            onChunk
+        );
+
+        if (rawResponse) {
+            const parsed = cleanAndParseJSON(rawResponse);
+            if (parsed && parsed.concept) {
+                const lesson = {
+                    status: 'online',
+                    source: `Local AI Model (${OLLAMA_MODEL})`,
+                    topic: clean,
+                    difficulty,
+                    reviewLevel,
+                    concept: parsed.concept,
+                    codeExample: parsed.codeExample || null,
+                    traps: Array.isArray(parsed.traps) ? parsed.traps : [],
+                    quizQuestion: parsed.quizQuestion || `Explain the core mechanism of ${clean}.`,
+                    quizKeyPoints: Array.isArray(parsed.quizKeyPoints) ? parsed.quizKeyPoints : [],
+                    articleFallbackUrl: getDirectArticleUrl(clean),
+                    links: {
+                        geeksforgeeks: getDirectArticleUrl(clean),
+                        mdn: `https://developer.mozilla.org/en-US/search?q=${encodeURIComponent(clean)}`
+                    }
+                };
+                setBoundedCache(LESSON_CACHE, cacheKey, lesson);
+                return lesson;
+            }
+        }
+    } catch (error) {
+        console.warn(`Streaming Ollama lesson fallback for "${clean}": ${error.message}. Returning structured CS fallback.`);
+    }
+
+    return getStructuredFallback(clean, difficulty, reviewLevel);
 }
 
 /**
@@ -467,10 +608,11 @@ Answer the student's question concisely, directly, and with rigorous technical a
                 geeksforgeeks: getDirectArticleUrl(cleanTopic)
             }
         };
-        DOUBT_CACHE.set(cacheKey, result);
+        setBoundedCache(DOUBT_CACHE, cacheKey, result);
         return result;
     } catch (error) {
-        const fallback = {
+        // Do not cache offline fallback so starting Ollama immediately enables live AI
+        return {
             status: 'ai_offline',
             topic: cleanTopic,
             answer: `Fast insight for "${cleanTopic}": verify state transitions, error boundaries, and API contracts. Check the verified reference for in-depth documentation.`,
@@ -478,16 +620,18 @@ Answer the student's question concisely, directly, and with rigorous technical a
                 geeksforgeeks: getDirectArticleUrl(cleanTopic)
             }
         };
-        DOUBT_CACHE.set(cacheKey, fallback);
-        return fallback;
     }
 }
 
 module.exports = {
     generateTopicLesson,
+    streamTopicLesson,
     answerTopicQuestion,
     generateActiveRecallQuestion,
     gradeStudentAnswer,
     getDirectArticleUrl,
-    queryOllama
+    queryOllama,
+    streamQueryOllama,
+    cleanAndParseJSON,
+    getStructuredFallback
 };

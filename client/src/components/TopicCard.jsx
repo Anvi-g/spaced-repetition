@@ -19,6 +19,7 @@ export default function TopicCard({
   onReview,
   onOpenTutor,
   onDifficultyChange,
+  onToggleWeak,
   onDelete,
   selectionMode = false,
   isSelected = false,
@@ -111,12 +112,20 @@ export default function TopicCard({
               <span className="truncate">{topic.course || 'General Course'}</span>
             </span>
 
-            {/* Weak Area badge */}
+            {/* Weak Area badge (clickable to toggle) */}
             {topic.isWeakArea && (
-              <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/40 text-[#8B2C35] border border-[#B46A72]/30 flex items-center gap-1 shadow-2xs">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onToggleWeak) onToggleWeak(topic._id);
+                }}
+                title={onToggleWeak ? 'Click to unmark Weak Area' : 'Weak Area'}
+                className="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#F7C8D3]/40 text-[#8B2C35] border border-[#B46A72]/30 flex items-center gap-1 shadow-2xs hover:bg-[#F7C8D3]/65 transition"
+              >
                 <Flame className="w-3 h-3 text-[#8B2C35] flex-shrink-0" />
                 <span>Weak Area</span>
-              </span>
+              </button>
             )}
 
             {/* Due badge */}
@@ -125,18 +134,34 @@ export default function TopicCard({
             </span>
           </div>
 
-          {/* Delete button */}
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete(topic._id, topic.name);
-            }}
-            title="Delete Topic"
-            className="text-[#384A5A] hover:text-[#8B2C35] p-1.5 rounded-full hover:bg-white/60 transition opacity-90 hover:opacity-100"
-          >
-            <Trash2 className="w-4 h-4" />
-          </button>
+          {/* Action icons: Weak Area toggle & Delete */}
+          <div className="flex items-center gap-0.5 flex-shrink-0">
+            {onToggleWeak && !topic.isWeakArea && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onToggleWeak(topic._id);
+                }}
+                title="Mark as Weak Area (boosts priority)"
+                className="text-[#384A5A] hover:text-[#8B2C35] p-1.5 rounded-full hover:bg-white/60 transition opacity-80 hover:opacity-100"
+              >
+                <Flame className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete(topic._id, topic.name);
+              }}
+              title="Delete Topic"
+              className="text-[#384A5A] hover:text-[#8B2C35] p-1.5 rounded-full hover:bg-white/60 transition opacity-90 hover:opacity-100"
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {/* Topic Name */}

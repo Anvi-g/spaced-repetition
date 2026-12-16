@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import api from '../api/client';
-import { PlusCircle, AlertCircle, X, Loader2 } from 'lucide-react';
+import { PlusCircle, AlertCircle, X, Loader2, Flame } from 'lucide-react';
 
 export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
   const [name, setName] = useState('');
   const [module, setModule] = useState('');
   const [marks, setMarks] = useState(15);
   const [difficulty, setDifficulty] = useState(3);
+  const [isWeakArea, setIsWeakArea] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
@@ -27,7 +28,8 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
         name: name.trim(),
         module: module.trim() || 'General',
         marks: Number(marks) || 10,
-        difficulty: Number(difficulty) || 3
+        difficulty: Number(difficulty) || 3,
+        isWeakArea
       });
 
       if (onTopicAdded) {
@@ -136,6 +138,19 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
               </select>
             </div>
           </div>
+
+          <label className="flex items-center gap-2.5 p-3 glass-block rounded-2xl border border-white/60 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={isWeakArea}
+              onChange={(e) => setIsWeakArea(e.target.checked)}
+              className="accent-[#8B2C35] w-4 h-4 rounded cursor-pointer"
+            />
+            <Flame className="w-3.5 h-3.5 text-[#8B2C35] flex-shrink-0" />
+            <span className="text-xs font-semibold text-[#2D3A47]">
+              Mark as Weak Area (prioritizes review)
+            </span>
+          </label>
 
           <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-[#2D3A47]/10">
             <button

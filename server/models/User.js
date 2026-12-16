@@ -16,7 +16,7 @@ const userSchema = new mongoose.Schema(
             trim: true,
             lowercase: true,
             match: [
-                /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+                /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/,
                 'Please provide a valid email address'
             ]
         },
@@ -30,6 +30,27 @@ const userSchema = new mongoose.Schema(
             type: String,
             enum: ['student', 'admin'],
             default: 'student'
+        },
+        resetPasswordToken: {
+            type: String,
+            select: false
+        },
+        resetPasswordExpires: {
+            type: Date,
+            select: false
+        },
+        academicCalendar: {
+            fa: { type: String, default: '' },
+            midsem: { type: String, default: '' },
+            compre: { type: String, default: '' },
+            reminderDays: { type: Number, min: 1, max: 30, default: 3 },
+            selectedMilestone: {
+                type: String,
+                enum: ['fa', 'midsem', 'compre'],
+                default: 'fa'
+            },
+            lastReminderSentKey: { type: String, default: null },
+            lastReminderSentAt: { type: Date, default: null }
         }
     },
     {
