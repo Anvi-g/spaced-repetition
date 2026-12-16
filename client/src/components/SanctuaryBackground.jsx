@@ -260,8 +260,14 @@ export default function SanctuaryBackground({
 
       </div>
 
-      {/* Soft neutral blur on the background artwork only */}
-      <div className="absolute inset-0 sanctuary-bg-blur pointer-events-none" />
+      {/* Soft neutral blur on the background artwork only (inline style prevents CSS minifier from dropping backdrop-filter) */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backdropFilter: 'blur(7px)',
+          WebkitBackdropFilter: 'blur(7px)'
+        }}
+      />
 
       {/* Clean neutral sunlight sweep without colored hue washes */}
       <div
