@@ -348,11 +348,6 @@
 }
 
 /* Crisp unblurred dark-translucent theme overrides matching user screenshot */
-.sanctuary-bg-blur {
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
-}
-
 .backdrop-blur-xs,
 .backdrop-blur-sm,
 .backdrop-blur-md,
