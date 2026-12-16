@@ -111,7 +111,7 @@ export default function ReviewModal({
     } catch (err) {
       console.error('Failed to fetch active recall battery:', err);
       setQuestions([]);
-      setError(err.response?.data?.message || err.message || 'Unable to load recall quiz. Please ensure local Ollama AI is running.');
+      setError(err.response?.data?.message || err.message || 'Unable to load recall quiz. Please ensure Gemini AI (or Ollama) is configured.');
     } finally {
       setLoadingQuiz(false);
     }
@@ -269,10 +269,10 @@ export default function ReviewModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto font-sans">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col relative z-10 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
+      <div className="glass-panel border border-white/60 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col relative z-10 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 text-[#2D3A47] bg-white/90 backdrop-blur-2xl">
         
         {/* Header with Mode Switcher & Close */}
-        <div className="px-5 py-3.5 sm:px-6 sm:py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+        <div className="px-5 py-3.5 sm:px-6 sm:py-4 bg-white/70 backdrop-blur-md border-b border-white/60 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#8B2C35] shadow-xs flex-shrink-0">
               <Brain className="w-5 h-5" />
@@ -285,7 +285,7 @@ export default function ReviewModal({
                 {quizData?.status === 'online' ? (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#A8B58A]/25 text-[#486b36] border border-[#A8B58A]/40 font-semibold flex items-center gap-1 shadow-2xs">
                     <span className="w-1.5 h-1.5 rounded-full bg-[#486b36] animate-pulse" />
-                    Ollama AI
+                    {quizData?.source || 'Gemini AI'}
                   </span>
                 ) : (
                   <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/40 text-[#475569] border border-white/60 font-medium">
@@ -305,7 +305,7 @@ export default function ReviewModal({
               type="button"
               disabled={loadingQuiz}
               onClick={() => fetchDynamicQuestions(topic, true)}
-              title="Generate fresh active recall questions with local Ollama AI"
+              title="Generate fresh active recall questions with AI Tutor"
               className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-semibold text-[#8B2C35] glass-block-hover bg-white/50 border border-white/60 shadow-2xs transition disabled:opacity-50"
             >
               <Sparkles className="w-3 h-3 text-[#8B2C35]" />
@@ -450,7 +450,7 @@ export default function ReviewModal({
               <div className="space-y-1">
                 <h4 className="text-sm font-bold text-[#2D3A47]">Quiz Questions Unavailable</h4>
                 <p className="text-xs text-[#6E7C8A] max-w-sm mx-auto">
-                  {error || 'Unable to generate questions from Ollama AI for this topic.'}
+                  {error || 'Unable to generate questions from AI Tutor for this topic.'}
                 </p>
               </div>
               <button
