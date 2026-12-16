@@ -44,7 +44,10 @@ const getAdminStats = async (req, res) => {
         };
 
         if (geminiKey && process.env.AI_PROVIDER !== 'ollama') {
-            const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+            const rawModel = process.env.GEMINI_MODEL?.trim();
+            const geminiModel = (!rawModel || ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'].includes(rawModel))
+                ? 'gemini-3.5-flash-lite'
+                : rawModel;
             aiStatus = {
                 online: true,
                 endpoint: 'generativelanguage.googleapis.com (Gemini)',

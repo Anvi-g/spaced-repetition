@@ -45,13 +45,13 @@ export default function AddTopicModal({ isOpen, onClose, onTopicAdded }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/55 overflow-y-auto font-sans">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="glass-panel border border-white/45 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-md max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#2D3A47] bg-white/28 backdrop-blur-2xl">
+      <div className="glass-panel border border-white/15 shadow-[0_24px_64px_rgba(0,0,0,0.45)] rounded-3xl w-full max-w-md max-h-[90vh] sm:max-h-[85vh] overflow-hidden flex flex-col relative z-10 animate-in fade-in zoom-in-95 duration-200 my-auto text-[#F3F1EC] bg-[#141518]/92">
         
         {/* Header */}
-        <div className="px-6 py-4 bg-white/18 backdrop-blur-md border-b border-white/35 flex items-center justify-between flex-shrink-0">
+        <div className="px-6 py-4 bg-[#1c1e24]/90 border-b border-white/12 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center shadow-xs">
               <PlusCircle className="w-5 h-5" />

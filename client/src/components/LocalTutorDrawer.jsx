@@ -273,15 +273,15 @@ export default function LocalTutorDrawer({
       {/* Backdrop */}
       <div
         onClick={onClose}
-        className="absolute inset-0 bg-[#2D3A47]/40 backdrop-blur-sm transition-opacity"
+        className="absolute inset-0 bg-black/50 transition-opacity"
       />
 
       {/* AI Tutor Slide-out Drawer Panel */}
       <div className="fixed inset-y-0 right-0 max-w-full flex pl-6 sm:pl-10">
-        <div className="w-screen max-w-xl bg-white/78 backdrop-blur-2xl border-l border-white/55 shadow-[-20px_0_64px_rgba(45,58,71,0.18)] flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250 text-[#2D3A47]">
+        <div className="w-screen max-w-xl bg-[#141518]/92 border-l border-white/15 shadow-[-20px_0_64px_rgba(0,0,0,0.45)] flex flex-col h-full max-h-screen overflow-hidden animate-in slide-in-from-right duration-250 text-[#F3F1EC]">
           
           {/* Header */}
-          <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
+          <div className="px-4 py-3.5 sm:px-6 sm:py-4 bg-[#1c1e24]/90 border-b border-white/12 flex items-center justify-between flex-shrink-0">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#8B2C35] shadow-xs flex-shrink-0">
                 <Brain className="w-5 h-5" />
