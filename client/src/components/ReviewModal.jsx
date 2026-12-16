@@ -269,10 +269,10 @@ export default function ReviewModal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#2D3A47]/45 backdrop-blur-md overflow-y-auto font-sans">
       <div className="fixed inset-0" onClick={onClose} />
 
-      <div className="glass-panel border border-white/60 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col relative z-10 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 text-[#2D3A47] bg-white/90 backdrop-blur-2xl">
+      <div className="glass-panel border border-white/55 shadow-[0_24px_64px_rgba(45,58,71,0.18)] rounded-3xl w-full max-w-xl max-h-[92vh] sm:max-h-[88vh] flex flex-col relative z-10 overflow-hidden my-auto animate-in fade-in zoom-in-95 duration-200 text-[#2D3A47] bg-white/78 backdrop-blur-2xl">
         
         {/* Header with Mode Switcher & Close */}
-        <div className="px-5 py-3.5 sm:px-6 sm:py-4 bg-white/70 backdrop-blur-md border-b border-white/60 flex items-center justify-between flex-shrink-0">
+        <div className="px-5 py-3.5 sm:px-6 sm:py-4 bg-white/55 backdrop-blur-md border-b border-white/50 flex items-center justify-between flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-2xl bg-[#F7C8D3]/35 border border-[#B46A72]/20 flex items-center justify-center text-[#8B2C35] shadow-xs flex-shrink-0">
               <Brain className="w-5 h-5" />

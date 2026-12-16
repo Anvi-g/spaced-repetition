@@ -1051,10 +1051,10 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
             {/* Modern High-Fidelity Study Cafe Hero Showcase (Inspired by I Miss My Cafe + Ghibli) */}
             <div className="glass-panel rounded-[36px] p-6 sm:p-8 relative overflow-hidden shadow-xl border border-white/90">
               <div
-                className="absolute inset-0 bg-cover bg-center opacity-35 mix-blend-multiply pointer-events-none"
+                className="absolute inset-0 bg-cover bg-center opacity-45 mix-blend-multiply pointer-events-none"
                 style={{ backgroundImage: `url('/study-sanctuary-bg.jpg')` }}
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-white/90 to-white/75 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/88 via-white/75 to-white/45 pointer-events-none" />
 
               <div className="relative z-10 max-w-xl space-y-3.5">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-block border border-white/60 text-[#2D3A47] text-xs font-semibold backdrop-blur-md">
@@ -1713,7 +1713,7 @@ App: ${typeof window !== 'undefined' ? window.location.origin : 'http://localhos
 
       {/* Floating Bulk Action Bar */}
       {selectionMode && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-white/92 backdrop-blur-2xl border border-white/80 shadow-2xl rounded-full px-6 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40 bg-white/78 backdrop-blur-2xl border border-white/75 shadow-2xl rounded-full px-6 py-3 flex items-center gap-4 animate-in slide-in-from-bottom duration-200">
           <div className="text-xs text-[#2D3A47] font-semibold flex items-center gap-2">
             <span className="w-6 h-6 rounded-full bg-[#B46A72]/20 text-[#8B2C35] flex items-center justify-center font-bold">
               {selectedTopicIds.length}
