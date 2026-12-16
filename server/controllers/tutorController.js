@@ -260,11 +260,24 @@ const getQuizQuestion = async (req, res) => {
     }
 };
 
-// @desc    Check Ollama local AI tutor availability and installed models
+// @desc    Check AI tutor availability (Gemini API or local Ollama) and active model
 // @route   GET /api/tutor/status
 // @access  Private
 const getTutorStatus = async (req, res) => {
     try {
+        const geminiKey = process.env.GEMINI_API_KEY?.trim();
+        if (geminiKey && process.env.AI_PROVIDER !== 'ollama') {
+            const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+            return res.status(200).json({
+                online: true,
+                provider: 'gemini',
+                host: 'generativelanguage.googleapis.com',
+                activeModel: geminiModel,
+                modelInstalled: true,
+                models: [geminiModel]
+            });
+        }
+
         const ollamaHost = process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
         const modelName = process.env.OLLAMA_MODEL || 'qwen2.5:3b';
 
@@ -279,6 +292,7 @@ const getTutorStatus = async (req, res) => {
             const modelLoaded = models.some(m => m === modelName || m.startsWith(modelName));
             return res.status(200).json({
                 online: true,
+                provider: 'ollama',
                 host: ollamaHost,
                 activeModel: modelName,
                 modelInstalled: modelLoaded,
@@ -287,6 +301,7 @@ const getTutorStatus = async (req, res) => {
         }
         return res.status(200).json({
             online: false,
+            provider: 'ollama',
             host: ollamaHost,
             activeModel: modelName,
             message: 'Ollama service responded with error status'
@@ -294,6 +309,7 @@ const getTutorStatus = async (req, res) => {
     } catch (err) {
         return res.status(200).json({
             online: false,
+            provider: 'ollama',
             host: process.env.OLLAMA_HOST || 'http://127.0.0.1:11434',
             activeModel: process.env.OLLAMA_MODEL || 'qwen2.5:3b',
             error: err.message

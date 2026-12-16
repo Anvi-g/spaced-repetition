@@ -17,6 +17,10 @@ services:
         generateValue: true
       - key: CLIENT_URL
         sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
       - key: BREVO_API_KEY
         sync: false
       - key: BREVO_SENDER_EMAIL

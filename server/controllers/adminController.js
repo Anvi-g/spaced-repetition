@@ -33,7 +33,8 @@ const getAdminStats = async (req, res) => {
         const avgEaseFactor = easeStats[0] && easeStats[0].avgEase != null ? Number(easeStats[0].avgEase.toFixed(2)) : 2.5;
         const totalReviewsLogged = easeStats[0] ? easeStats[0].totalReviews : 0;
 
-        // Check Ollama AI Service Status
+        // Check AI Service Status (Gemini API or Ollama)
+        const geminiKey = process.env.GEMINI_API_KEY?.trim();
         const ollamaBaseUrl = process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL || 'http://127.0.0.1:11434';
         let aiStatus = {
             online: false,
@@ -42,21 +43,31 @@ const getAdminStats = async (req, res) => {
             activeModel: process.env.OLLAMA_MODEL || 'qwen2.5:3b'
         };
 
-        try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 2500);
-            const ollamaRes = await fetch(`${ollamaBaseUrl}/api/tags`, { signal: controller.signal });
-            clearTimeout(timeoutId);
-            if (ollamaRes.ok) {
-                const ollamaData = await ollamaRes.json();
-                if (ollamaData && ollamaData.models) {
-                    aiStatus.online = true;
-                    aiStatus.models = ollamaData.models.map(m => m.name);
+        if (geminiKey && process.env.AI_PROVIDER !== 'ollama') {
+            const geminiModel = process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash';
+            aiStatus = {
+                online: true,
+                endpoint: 'generativelanguage.googleapis.com (Gemini)',
+                models: [geminiModel],
+                activeModel: geminiModel
+            };
+        } else {
+            try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 2500);
+                const ollamaRes = await fetch(`${ollamaBaseUrl}/api/tags`, { signal: controller.signal });
+                clearTimeout(timeoutId);
+                if (ollamaRes.ok) {
+                    const ollamaData = await ollamaRes.json();
+                    if (ollamaData && ollamaData.models) {
+                        aiStatus.online = true;
+                        aiStatus.models = ollamaData.models.map(m => m.name);
+                    }
                 }
+            } catch (ollamaErr) {
+                aiStatus.online = false;
+                aiStatus.error = ollamaErr.message;
             }
-        } catch (ollamaErr) {
-            aiStatus.online = false;
-            aiStatus.error = ollamaErr.message;
         }
 
         res.status(200).json({
